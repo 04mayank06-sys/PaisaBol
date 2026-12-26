@@ -35,40 +35,43 @@ It supports Hindi, English and Hinglish input.
 ## Project Structure
 
 ```text
-PaisaBol-AI/
+PaisaBol/
 │
-├── audio/
-│   ├── input/
-│   └── output/
-│
-├── scripts/
-│   └── record_audio.py
-│
-├── services/
-│   ├── expense_extraction.py
-│   ├── finance_pipeline.py
-│   ├── financial_insights.py
-│   ├── intent_detection.py
-│   ├── speech_service.py
-│   └── transcription_service.py
-│
-├── tests/
-│   ├── test_expense.py
-│   ├── test_financial_question.py
-│   ├── test_insights.py
-│   ├── test_intent.py
-│   ├── test_pipeline.py
-│   ├── test_transcription.py
-│   ├── test_unified_pipeline.py
-│   └── test_voice_financial_question.py
-│
-├── main.py
-├── .env
-├── .env.example
-├── .gitignore
-├── requirements.txt
-└── README.md
+└── ai-engine/
+    │
+    ├── audio/
+    │   ├── input/
+    │   └── output/
+    │
+    ├── scripts/
+    │   └── record_audio.py
+    │
+    ├── services/
+    │   ├── expense_extraction.py
+    │   ├── finance_pipeline.py
+    │   ├── financial_insights.py
+    │   ├── intent_detection.py
+    │   ├── speech_service.py
+    │   └── transcription_service.py
+    │
+    ├── tests/
+    │   ├── __init__.py
+    │   ├── test_expense.py
+    │   ├── test_financial_question.py
+    │   ├── test_insights.py
+    │   ├── test_intent.py
+    │   ├── test_pipeline.py
+    │   ├── test_transcription.py
+    │   ├── test_unified_pipeline.py
+    │   └── test_voice_financial_question.py
+    │
+    ├── .gitignore
+    ├── main.py
+    ├── requirements.txt
+    └── README.md
 ```
+
+**Note:** The `.env` file and virtual environment (`venv/`) are kept locally and excluded from GitHub for security and portability. Audio recordings and generated WAV files are also excluded from version control.
 
 ## Installation and Setup
 
@@ -76,8 +79,10 @@ PaisaBol-AI/
 
 ```bash
 git clone <repository-url>
-cd PaisaBol-AI
+cd PaisaBol/ai-engine
 ```
+
+Replace `<repository-url>` with the URL of the main PaisaBol GitHub repository.
 
 ### 2. Create a virtual environment
 
@@ -90,7 +95,7 @@ python -m venv venv
 Windows PowerShell:
 
 ```powershell
-.\venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
 ```
 
 ### 4. Install dependencies
@@ -101,7 +106,7 @@ pip install -r requirements.txt
 
 ### 5. Configure the API key
 
-Create a `.env` file in the project root.
+Create a `.env` file in the `ai-engine` project root.
 
 Add:
 
