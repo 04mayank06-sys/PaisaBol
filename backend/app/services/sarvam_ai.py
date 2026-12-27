@@ -1,0 +1,132 @@
+import sys
+import os
+import tempfile
+from pathlib import Path
+from datetime import date
+from app.config import settings
+
+# 1. Forward the API key from backend settings to environment
+if settings.SARVAM_API_KEY:
+    os.environ["SARVAM_API_KEY"] = settings.SARVAM_API_KEY
+
+# 2. Add ai-engine directory to Python's import path
+AI_ENGINE_PATH = Path(__file__).resolve().parent.parent.parent.parent / "ai-engine"
+if str(AI_ENGINE_PATH) not in sys.path:
+    sys.path.insert(0, str(AI_ENGINE_PATH))
+
+# 3. Import Member 3's tested services
+try:
+    from services.expense_extraction import extract_expense as sarvam_extract_expense
+    from services.transcription_service import transcribe_audio as sarvam_transcribe_audio
+    from services.financial_insights import generate_financial_insight as sarvam_financial_insight
+    from services.speech_service import generate_speech as sarvam_generate_speech
+except ImportError as e:
+    print(f"Warning: Could not import ai-engine services: {e}")
+    sarvam_extract_expense = None
+    sarvam_transcribe_audio = None
+    sarvam_financial_insight = None
+    sarvam_generate_speech = None
+
+
+def extract_expense(text: str) -> dict:
+    """
+    Adapter: Maps Member 3's multi-transaction extraction to backend schema.
+    """
+    if not sarvam_extract_expense:
+        raise RuntimeError("Sarvam AI engine not found in ai-engine/services")
+
+    result = sarvam_extract_expense(text)
+    transactions = result.get("transactions", [])
+
+    if transactions:
+        # Take primary transaction
+        tx = transactions[0]
+        return {
+            "amount": float(tx.get("amount", 0.0)),
+            "currency": tx.get("currency", "INR"),
+            "category": tx.get("category", "Other").lower(),
+            "description": tx.get("description", text),
+            "date": date.today(),
+            "transaction_type": tx.get("transaction_type", "expense"),
+            "confidence_score": 0.98 if not result.get("needs_clarification") else 0.60
+        }
+
+    # Fallback if no specific transaction parsed
+    return {
+        "amount": 0.0,
+        "currency": "INR",
+        "category": "miscellaneous",
+        "description": result.get("clarification_question") or text,
+        "date": date.today(),
+        "transaction_type": "expense",
+        "confidence_score": 0.50
+    }
+
+
+def transcribe_audio(audio_bytes: bytes) -> str:
+    """
+    Adapter: Converts incoming audio bytes to a temp WAV file,
+    calls Saaras v4, and cleans up the temp file.
+    """
+    if not sarvam_transcribe_audio:
+        raise RuntimeError("Sarvam STT service not found in ai-engine/services")
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        tmp.write(audio_bytes)
+        tmp_path = tmp.name
+
+    try:
+        transcript = sarvam_transcribe_audio(tmp_path)
+        return transcript
+    finally:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
+
+
+def generate_financial_insight(context: dict, user_message: str) -> str:
+    """
+    Adapter: Passes backend's calculated financial summary into Sarvam 105B.
+    """
+    if not sarvam_financial_insight:
+        raise RuntimeError("Sarvam Insights service not found in ai-engine/services")
+
+    total_budget = float(context.get("total_budget", 0.0))
+    total_expense = float(context.get("total_expense", 0.0))
+    top_cat = context.get("top_spending_category") or "Food"
+
+    # Provide computed transaction snapshot to Member 3's function
+    tx_list = [
+        {"amount": total_expense, "category": top_cat.capitalize(), "transaction_type": "expense"}
+    ]
+    if total_expense == 0.0:
+        tx_list = [{"amount": 1.0, "category": "Food", "transaction_type": "expense"}]
+
+    res = sarvam_financial_insight(
+        transactions=tx_list,
+        monthly_budget=total_budget if total_budget > 0 else 10000.0,
+        question=user_message
+    )
+    return res.get("insight", "Financial analysis completed.")
+
+
+def generate_speech(text: str, language: str = "hi-IN") -> bytes:
+    """
+    Adapter: Calls Bulbul v4 Pro, reads the generated audio file into bytes,
+    and returns it to the API response.
+    """
+    if not sarvam_generate_speech:
+        raise RuntimeError("Sarvam TTS service not found in ai-engine/services")
+
+    # Limit text to 450 chars to fit Bulbul Pro limit
+    clean_text = text[:450].replace("*", "").replace("#", "")
+    audio_path = sarvam_generate_speech(text=clean_text)
+
+    if os.path.exists(audio_path):
+        with open(audio_path, "rb") as f:
+            audio_bytes = f.read()
+        return audio_bytes
+
+    raise FileNotFoundError("Audio generation failed: output file not found")
