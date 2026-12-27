@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field, field_validator
 import re
 
@@ -63,9 +63,71 @@ class BudgetResponse(BaseModel):
     category: str
     monthly_limit: float
     month: str
-    spent: float = 0.0          # Calculated dynamically
-    remaining: float = 0.0      # Calculated dynamically
-    percentage_used: float = 0.0  # Calculated dynamically
+    spent: float = 0.0
+    remaining: float = 0.0
+    percentage_used: float = 0.0
 
     class Config:
         from_attributes = True
+
+
+# ---------------- ANALYTICS SCHEMAS ----------------
+class MonthlySummaryResponse(BaseModel):
+    month: str
+    total_income: float
+    total_expense: float
+    net_savings: float
+    total_budget: float
+    budget_spent_percentage: float
+    top_spending_category: Optional[str] = None
+    transaction_count: int
+
+
+class CategoryBreakdownItem(BaseModel):
+    category: str
+    total_spent: float
+    percentage_of_total: float
+    budget_limit: Optional[float] = None
+    is_over_budget: bool = False
+
+
+class CategoryBreakdownResponse(BaseModel):
+    month: str
+    total_expense: float
+    categories: List[CategoryBreakdownItem]
+
+
+# ---------------- AI SCHEMAS ----------------
+class ExtractExpenseRequest(BaseModel):
+    text: str = Field(..., min_length=2, description="Expense sentence in Hindi/Hinglish/English")
+
+
+class ExtractedExpenseData(BaseModel):
+    amount: Optional[float] = None
+    currency: str = "INR"
+    category: str = "miscellaneous"
+    description: str = ""
+    date: date
+    transaction_type: str = "expense"
+    confidence_score: float = 0.95
+
+
+class VoiceExpenseResponse(BaseModel):
+    transcript: str
+    extracted_data: ExtractedExpenseData
+
+
+class AIChatRequest(BaseModel):
+    message: str = Field(..., min_length=1)
+    month: Optional[str] = None
+
+
+class AIChatResponse(BaseModel):
+    user_message: str
+    ai_response: str
+    context_used: Dict[str, Any]
+
+
+class AISpeakRequest(BaseModel):
+    text: str = Field(..., min_length=1)
+    language: str = Field(default="hi-IN")
