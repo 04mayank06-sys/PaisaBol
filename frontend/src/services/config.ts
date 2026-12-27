@@ -8,7 +8,7 @@ type EnvBag = Record<string, string | undefined>;
 const env: EnvBag =
   ((import.meta as unknown as { env?: EnvBag }).env as EnvBag | undefined) ?? {};
 
-/** e.g. http://localhost:8000  — set via VITE_API_BASE_URL */
+/** e.g. http://127.0.0.1:8000 — set via VITE_API_BASE_URL */
 export const API_BASE_URL = (env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 
 /** Backend reachable? When false the app boots straight into demo mode. */
@@ -16,7 +16,7 @@ export const LIVE_BACKEND_CONFIGURED = API_BASE_URL.length > 0;
 
 export const API_TIMEOUT_MS = Number(env.VITE_API_TIMEOUT_MS ?? 30_000);
 
-/**audio mime types the backend accepts (confirm with backend developer). */
+/** Audio MIME types the backend accepts (confirm with backend developer). */
 export const SUPPORTED_AUDIO_MIME = [
   "audio/webm;codecs=opus",
   "audio/webm",
@@ -38,21 +38,24 @@ export const STORAGE_KEYS = {
 };
 
 export const ENDPOINTS = {
-  // --- auth ---
+  // --- auth (not present in current backend OpenAPI) ---
   login: "/api/v1/auth/login",
   register: "/api/v1/auth/register",
   me: "/api/v1/auth/me",
   logout: "/api/v1/auth/logout",
   // --- assistant (AI engine bridge) ---
-  assistantVoice: "/api/v1/assistant/voice",
-  assistantText: "/api/v1/assistant/text",
-  assistantAudio: (id: string) => `/api/v1/assistant/audio/${id}`,
-  assistantHistory: "/api/v1/assistant/history",
+  assistantVoice: "/api/ai/voice-expense",
+  assistantText: "/api/ai/chat",
+  assistantExtractExpense: "/api/ai/extract-expense",
+  assistantSpeak: "/api/ai/speak",
+  assistantAudio: (id: string) => `/api/ai/speak/${id}`,
+  assistantHistory: "/api/ai/chat",
   // --- transactions ---
-  transactions: "/api/v1/transactions",
-  transaction: (id: string) => `/api/v1/transactions/${id}`,
-  transactionsBulk: "/api/v1/transactions/bulk",
+  transactions: "/api/transactions",
+  transaction: (id: string | number) => `/api/transactions/${id}`,
+  transactionsBulk: "/api/transactions",
   // --- finance ---
-  summary: "/api/v1/dashboard/summary",
-  budget: "/api/v1/budget",
+  summary: "/api/analytics/summary",
+  categories: "/api/analytics/categories",
+  budget: "/api/budgets",
 } as const;

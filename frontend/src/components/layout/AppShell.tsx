@@ -70,9 +70,25 @@ export function AppShell({
   onRouteChange: (route: RouteKey) => void;
   children: ReactNode;
 }) {
-  const { user, language, setLanguage, logout, resetDemoData } = useApp();
+  const { user, language, setLanguage, updateProfileName, logout, resetDemoData } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
-  const firstName = user?.name?.split(" ")[0] ?? "there";
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState("");
+
+  const displayName = user?.name?.trim() || "Member";
+  const firstName = displayName.split(" ")[0] || "Member";
+
+  const startEditName = () => {
+    setDraftName(displayName);
+    setEditingName(true);
+  };
+
+  const saveName = () => {
+    if (draftName.trim()) {
+      updateProfileName(draftName.trim());
+    }
+    setEditingName(false);
+  };
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
@@ -119,28 +135,61 @@ export function AppShell({
             onClick={resetDemoData}
             className="w-full rounded-lg px-2 py-1 text-left text-[11px] text-slate-400 transition hover:bg-slate-50 hover:text-slate-600"
           >
-            Reset sample data
+          
           </button>
-          <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">
-              {(user?.name ?? "P B")
-                .split(" ")
-                .map((part) => part[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-slate-800">{user?.name}</p>
-              <p className="truncate text-[10px] text-slate-400">{user?.email}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="text-[11px] font-medium text-slate-400 transition hover:text-rose-600"
-            >
-              Exit
-            </button>
+          <div className="rounded-xl bg-slate-50 px-3 py-2">
+            {editingName ? (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") saveName();
+                    if (e.key === "Escape") setEditingName(false);
+                  }}
+                  placeholder="Your name"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={saveName}
+                  className="rounded-lg bg-indigo-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-indigo-700"
+                >
+                  Save
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">
+                  {displayName
+                    .split(" ")
+                    .map((part) => part[0])
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={startEditName}
+                    title="Click to edit name"
+                    className="block w-full truncate text-left text-xs font-semibold text-slate-800 hover:text-indigo-600"
+                  >
+                    {displayName}
+                  </button>
+                  <p className="truncate text-[10px] text-slate-400">{user?.email || "Local session"}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="text-[11px] font-medium text-slate-400 transition hover:text-rose-600"
+                >
+                  Exit
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </aside>
@@ -159,9 +208,7 @@ export function AppShell({
                   ? `Namaste, ${firstName} 👋`
                   : `Welcome back, ${firstName} 👋`}
             </p>
-            <p className="truncate text-xs text-slate-400">
-              {LANGUAGES.find((l) => l.id === language)?.sample}
-            </p>
+            
           </div>
           <div className="ml-auto flex items-center gap-2">
             <div className="lg:hidden">
@@ -181,11 +228,12 @@ export function AppShell({
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
                 aria-label="Account menu"
               >
-                {(user?.name ?? "P")
+                {displayName
                   .split(" ")
                   .map((p) => p[0])
                   .slice(0, 1)
-                  .join("")}
+                  .join("")
+                  .toUpperCase()}
               </button>
             </div>
           </div>
@@ -193,9 +241,19 @@ export function AppShell({
 
         {menuOpen ? (
           <div className="mx-4 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:hidden">
-            <p className="truncate text-xs font-semibold text-slate-800">{user?.name}</p>
-            <p className="truncate text-[11px] text-slate-400">{user?.email}</p>
+            <p className="truncate text-xs font-semibold text-slate-800">{displayName}</p>
+            <p className="truncate text-[11px] text-slate-400">{user?.email || "Local session"}</p>
             <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  startEditName();
+                }}
+                className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-600"
+              >
+                Edit name
+              </button>
               <button
                 type="button"
                 onClick={resetDemoData}

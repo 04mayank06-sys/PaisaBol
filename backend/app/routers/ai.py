@@ -1,6 +1,7 @@
+import re
+from datetime import datetime
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Response
 from sqlalchemy.orm import Session
-from datetime import datetime
 
 from app.database import get_db
 from app.deps import get_current_user
@@ -9,6 +10,22 @@ from app.services import ai_service
 from app.routers.analytics import get_monthly_summary
 
 router = APIRouter()
+
+ADD_SPENT_PATTERN = re.compile(
+    r"\b(add|spent|spend|paid|log|record|kharch|lagaye|diye)\b",
+    re.IGNORECASE,
+)
+
+
+def _build_enriched_context(month: str, db: Session, current_user: models.User) -> dict:
+    summary = get_monthly_summary(month=month, db=db, current_user=current_user)
+    total_budget = float(summary.get("total_budget") or 0)
+    total_expense = float(summary.get("total_expense") or 0)
+    return {
+        **summary,
+        "remaining_budget": round(max(0.0, total_budget - total_expense), 2),
+        "budget_used_percent": round((total_expense / total_budget) * 100, 2) if total_budget > 0 else 0.0,
+    }
 
 
 @router.post("/extract-expense", response_model=schemas.ExtractedExpenseData)
@@ -20,21 +37,54 @@ def extract_expense_from_text(
     return extracted
 
 
-@router.post("/voice-expense", response_model=schemas.VoiceExpenseResponse)
+@router.post("/voice-expense")
 async def process_voice_expense(
     file: UploadFile = File(...),
+    db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    if not file.content_type.startswith("audio/") and not file.filename.endswith((".wav", ".mp3", ".m4a", ".ogg", ".webm")):
+    content_type = file.content_type or ""
+    filename = (file.filename or "").lower()
+    if not content_type.startswith("audio/") and not filename.endswith(
+        (".wav", ".mp3", ".m4a", ".ogg", ".webm")
+    ):
         raise HTTPException(status_code=400, detail="Uploaded file must be an audio file.")
 
     audio_bytes = await file.read()
     transcript = ai_service.transcribe_audio(audio_bytes)
     extracted = ai_service.extract_expense(transcript)
 
+    amount = float(extracted.get("amount") or 0.0)
+    if amount > 0:
+        return {
+            "intent": "expense_recording",
+            "transcript": transcript,
+            "extracted_data": extracted,
+            "ai_response": f"Found ₹{amount:g} for {extracted.get('description') or extracted.get('category')}.",
+        }
+
+    # Voice input looks like a question/advice request rather than a transaction
+    target_month = datetime.now().strftime("%Y-%m")
+    enriched_context = _build_enriched_context(target_month, db, current_user)
+    ai_reply = ai_service.generate_financial_insight(
+        context=enriched_context,
+        user_message=transcript,
+    )
+
+    convo = models.Conversation(
+        user_id=current_user.id,
+        message=transcript,
+        response=ai_reply,
+    )
+    db.add(convo)
+    db.commit()
+
     return {
+        "intent": "financial_question",
         "transcript": transcript,
-        "extracted_data": extracted,
+        "extracted_data": None,
+        "ai_response": ai_reply,
+        "context_used": enriched_context,
     }
 
 
@@ -45,26 +95,61 @@ def ai_money_coach_chat(
     current_user: models.User = Depends(get_current_user),
 ):
     target_month = payload.month or datetime.now().strftime("%Y-%m")
+    msg = (payload.message or "").strip()
+    added_tx = None
 
-    # Fetch calculated monthly summary in Python
-    summary = get_monthly_summary(month=target_month, db=db, current_user=current_user)
+    # If the user asks to add/record an expense in chat, persist it to SQLite first
+    if msg and ADD_SPENT_PATTERN.search(msg) and "?" not in msg:
+        extracted = ai_service.extract_expense(msg) or {}
+        amount = float(extracted.get("amount") or 0.0)
+        if amount > 0:
+            tx_type = "income" if str(extracted.get("type", "")).lower() == "income" else "expense"
+            category = str(extracted.get("category") or "other").strip() or "other"
+            description = str(extracted.get("description") or msg).strip()
+            tx_date = str(extracted.get("date") or f"{target_month}-01")
+            if not tx_date.startswith(target_month):
+                tx_date = datetime.now().strftime("%Y-%m-%d")
 
-    # Ask AI for advice based on exact numbers
-    ai_reply = ai_service.generate_financial_insight(context=summary, user_message=payload.message)
+            added_tx = models.Transaction(
+                user_id=current_user.id,
+                amount=amount,
+                currency="INR",
+                category=category,
+                description=description,
+                transaction_type=tx_type,
+                date=tx_date,
+            )
+            db.add(added_tx)
+            db.commit()
+            db.refresh(added_tx)
 
-    # Save conversation log in database
+    enriched_context = _build_enriched_context(target_month, db, current_user)
+
+    coach_prompt = msg
+    if added_tx is not None:
+        coach_prompt = (
+            f"The user just recorded a {added_tx.transaction_type} of ₹{added_tx.amount:g} "
+            f"({added_tx.category}: {added_tx.description}). Confirm it is now saved in their "
+            f"totals and give a brief, helpful reply to: {msg}"
+        )
+
+    ai_reply = ai_service.generate_financial_insight(
+        context=enriched_context,
+        user_message=coach_prompt,
+    )
+
     convo = models.Conversation(
         user_id=current_user.id,
-        message=payload.message,
-        response=ai_reply
+        message=msg,
+        response=ai_reply,
     )
     db.add(convo)
     db.commit()
 
     return {
-        "user_message": payload.message,
+        "user_message": msg,
         "ai_response": ai_reply,
-        "context_used": summary,
+        "context_used": enriched_context,
     }
 
 

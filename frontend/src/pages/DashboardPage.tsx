@@ -7,6 +7,18 @@ import { formatCompactINR, formatINR, monthLabel, percent } from "@/lib/format";
 import { cn } from "@/utils/cn";
 import type { RouteKey } from "@/components/layout/AppShell";
 
+function resolveInsightText(insight: unknown, fallback: string): string {
+  if (typeof insight === "string" && insight.trim()) return insight.trim();
+  if (insight && typeof insight === "object") {
+    const record = insight as Record<string, unknown>;
+    for (const key of ["text", "body", "summary", "message", "description"]) {
+      const value = record[key];
+      if (typeof value === "string" && value.trim()) return value.trim();
+    }
+  }
+  return fallback;
+}
+
 export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) => void }) {
   const { summary, monthlyBudget, financeLoading, financeError, refreshFinance } = useApp();
   const [retrying, setRetrying] = useState(false);
@@ -62,6 +74,31 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
   const budget = monthlyBudget || summary.monthly_budget;
   const remaining = budget - spent;
   const usedPercent = budget > 0 ? (spent / budget) * 100 : 0;
+
+  const topCategory = summary.category_breakdown?.[0]?.category;
+  const fallbackInsight =
+    spent > 0
+      ? budget > 0
+        ? `You've used ${percent(usedPercent)} of your ${formatINR(budget)} budget (${formatINR(Math.max(0, remaining))} left)${topCategory ? `, led by ${topCategory}` : ""}.`
+        : `You've spent ${formatINR(spent)} this month${topCategory ? `, led by ${topCategory}` : ""}.`
+      : "Insights will appear once you log expenses.";
+
+  const insightItems =
+    summary.insights && summary.insights.length > 0
+      ? summary.insights.slice(0, 4).map((insight, idx) => ({
+          id:
+            insight && typeof insight === "object" && "id" in insight && insight.id
+              ? String(insight.id)
+              : `insight-${idx}`,
+          tone:
+            insight && typeof insight === "object" && "tone" in insight
+              ? String(insight.tone)
+              : "info",
+          text: resolveInsightText(insight, fallbackInsight),
+        }))
+      : spent > 0
+        ? [{ id: "snapshot", tone: "info", text: fallbackInsight }]
+        : [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 lg:px-8">
@@ -152,11 +189,14 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
         </Card>
 
         {/* insights */}
-        <Card className="flex flex-col p-5">
+        <Card className="flex min-w-0 flex-col p-5">
           <h2 className="text-sm font-semibold text-slate-900">AI insights</h2>
           <ul className="mt-3 flex-1 space-y-2.5">
-            {(summary.insights ?? []).slice(0, 4).map((insight) => (
-              <li key={insight.id} className="flex items-start gap-2 text-xs leading-relaxed text-slate-600">
+            {insightItems.map((insight) => (
+              <li
+                key={insight.id}
+                className="flex items-start gap-2 text-xs leading-relaxed text-slate-600"
+              >
                 <span
                   className={cn(
                     "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
@@ -167,10 +207,10 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
                         : "bg-indigo-400",
                   )}
                 />
-                <span>{insight.text}</span>
+                <span className="min-w-0 flex-1 break-words">{insight.text}</span>
               </li>
             ))}
-            {!summary.insights?.length ? (
+            {!insightItems.length ? (
               <li className="text-xs text-slate-400">Insights will appear once you log expenses.</li>
             ) : null}
           </ul>
@@ -184,7 +224,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
         {/* trend */}
         <Card className="p-5 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">6-month trend</h2>
+            <h2 className="text-sm font-semibold text-slate-900">1-month trend</h2>
             <div className="flex items-center gap-3 text-[11px] text-slate-400">
               <span className="flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-indigo-500" /> Expense

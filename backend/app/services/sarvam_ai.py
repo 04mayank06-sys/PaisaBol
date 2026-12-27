@@ -48,7 +48,7 @@ def extract_expense(text: str) -> dict:
             "description": tx.get("description", text),
             "date": date.today(),
             "transaction_type": tx.get("transaction_type", "expense"),
-            "confidence_score": 0.98 if not result.get("needs_clarification") else 0.60
+            "confidence_score": 0.98 if not result.get("needs_clarification") else 0.60,
         }
 
     # Fallback if no specific transaction parsed
@@ -59,7 +59,7 @@ def extract_expense(text: str) -> dict:
         "description": result.get("clarification_question") or text,
         "date": date.today(),
         "transaction_type": "expense",
-        "confidence_score": 0.50
+        "confidence_score": 0.50,
     }
 
 
@@ -88,26 +88,59 @@ def transcribe_audio(audio_bytes: bytes) -> str:
 
 def generate_financial_insight(context: dict, user_message: str) -> str:
     """
-    Adapter: Passes backend's calculated financial summary into Sarvam 105B.
+    Adapter: Passes backend's calculated financial summary into Sarvam 105B
+    with explicit budget-usage math so category share is never confused with
+    monthly budget percentage.
     """
     if not sarvam_financial_insight:
         raise RuntimeError("Sarvam Insights service not found in ai-engine/services")
 
-    total_budget = float(context.get("total_budget", 0.0))
-    total_expense = float(context.get("total_expense", 0.0))
-    top_cat = context.get("top_spending_category") or "Food"
+    total_budget = float(context.get("total_budget") or 0.0)
+    total_expense = float(context.get("total_expense") or 0.0)
+    total_income = float(context.get("total_income") or 0.0)
+    top_cat = (context.get("top_spending_category") or "Food").capitalize()
+
+    remaining_budget = context.get("remaining_budget")
+    if remaining_budget is None:
+        remaining_budget = max(0.0, total_budget - total_expense) if total_budget > 0 else 0.0
+    remaining_budget = float(remaining_budget)
+
+    budget_used_percent = context.get("budget_used_percent")
+    if budget_used_percent is None:
+        budget_used_percent = (
+            round((total_expense / total_budget) * 100.0, 2) if total_budget > 0 else 0.0
+        )
+    budget_used_percent = float(budget_used_percent)
 
     # Provide computed transaction snapshot to Member 3's function
-    tx_list = [
-        {"amount": total_expense, "category": top_cat.capitalize(), "transaction_type": "expense"}
-    ]
-    if total_expense == 0.0:
-        tx_list = [{"amount": 1.0, "category": "Food", "transaction_type": "expense"}]
+    if total_expense > 0.0:
+        tx_list = [
+            {
+                "amount": total_expense,
+                "category": top_cat,
+                "transaction_type": "expense",
+            }
+        ]
+    else:
+        tx_list = []
+
+    grounded_question = (
+        f"{user_message}\n\n"
+        f"[VERIFIED METRICS - DO NOT RECALCULATE OR SWAP]\n"
+        f"- Monthly budget: ₹{total_budget:,.2f}\n"
+        f"- Total expenses this month: ₹{total_expense:,.2f}\n"
+        f"- Total income this month: ₹{total_income:,.2f}\n"
+        f"- Remaining budget: ₹{remaining_budget:,.2f}\n"
+        f"- Budget used: {budget_used_percent:.2f}% of monthly budget\n"
+        f"- Top spending category: {top_cat} (100% of spending only if no other categories exist; "
+        f"NEVER state category spending share as % of monthly budget)\n"
+        f"- Rule: Reply in the same language/style as the user's question and use exact figures above."
+    )
 
     res = sarvam_financial_insight(
         transactions=tx_list,
         monthly_budget=total_budget if total_budget > 0 else 10000.0,
-        question=user_message
+        question=grounded_question,
     )
     return res.get("insight", "Financial analysis completed.")
 
@@ -124,9 +157,14 @@ def generate_speech(text: str, language: str = "hi-IN") -> bytes:
     clean_text = text[:450].replace("*", "").replace("#", "")
     audio_path = sarvam_generate_speech(text=clean_text)
 
-    if os.path.exists(audio_path):
-        with open(audio_path, "rb") as f:
-            audio_bytes = f.read()
-        return audio_bytes
+    if audio_path and os.path.exists(audio_path):
+        try:
+            with open(audio_path, "rb") as f:
+                return f.read()
+        finally:
+            try:
+                os.remove(audio_path)
+            except Exception:
+                pass
 
     raise FileNotFoundError("Audio generation failed: output file not found")

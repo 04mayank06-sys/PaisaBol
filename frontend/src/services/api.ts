@@ -1,15 +1,15 @@
 import { ENDPOINTS, LIVE_BACKEND_CONFIGURED } from "@/services/config";
-import { ApiError, httpDelete, httpGet, httpPost, httpPut, httpRequest } from "@/services/http";
+import { ApiError, httpDelete, httpGet, httpPost, httpRequest } from "@/services/http";
 import {
   computeSummary,
   loadDemoState,
   resetDemoState,
   saveDemoState,
+  monthKey,
   type DemoState,
 } from "@/services/mock/mockData";
 import { mockProcessAudio, mockProcessText } from "@/services/mock/mockEngine";
 import { normalizeCategory } from "@/lib/format";
-import { monthKey } from "@/services/mock/mockData";
 import type {
   AssistantResponse,
   AuthUser,
@@ -26,23 +26,7 @@ import type {
  * ---------------------------------------------------------------------------
  * SINGLE INTEGRATION SURFACE FOR THE PAISABOL BACKEND
  * ---------------------------------------------------------------------------
- * Every component talks to this module only. Live endpoints are tried first;
- * when the backend / AI-engine bridge is not reachable we transparently fall
- * back to the demo layer in `services/mock/` so the UI stays demonstrable.
- *
- * PENDING BACKEND CONFIRMATION (see INTEGRATION.md at repo root):
- *  1. POST /api/v1/assistant/voice   – multipart field name for the recording
- *  2. accepted audio container/codec  (webm-opus is what MediaRecorder gives us)
- *  3. response envelope field names   (we accept both snake_case variants)
- *  4. audio delivery: relative URL vs base64 payload
- *  5. POST /api/v1/transactions/bulk  – persistence of AI-extracted transactions
- *  6. GET  /api/v1/dashboard/summary  – aggregated numbers for the dashboard
- * ---------------------------------------------------------------------------
  */
-
-/* ------------------------------------------------------------------ *
- * Data source awareness (drives the "Demo mode" badge in the UI)
- * ------------------------------------------------------------------ */
 
 let dataSource: DataSource = LIVE_BACKEND_CONFIGURED ? "unknown" : "demo";
 const listeners = new Set<(mode: DataSource) => void>();
@@ -64,6 +48,28 @@ function setDataSource(mode: DataSource) {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+function todayLocalISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function currentLocalMonth(): string {
+  return todayLocalISO().slice(0, 7);
+}
+
+function formatShortDay(isoDate: string): string {
+  const parts = isoDate.slice(0, 10).split("-");
+  if (parts.length !== 3) return isoDate;
+  const year = Number(parts[0]);
+  const monthIdx = Number(parts[1]) - 1;
+  const day = Number(parts[2]);
+  const d = new Date(year, monthIdx, day);
+  return d.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
+}
 
 /* ------------------------------------------------------------------ *
  * Demo state handle
@@ -89,8 +95,6 @@ function mutateDemo(mutator: (state: DemoState) => void): DemoState {
 
 function fallbackWorthy(error: unknown): boolean {
   if (!(error instanceof ApiError)) return true;
-  // network / timeout, not-implemented endpoints and gateway failures fall back;
-  // genuine validation or auth problems must surface to the user.
   return error.status === 0 || error.status === 404 || error.status === 501 || error.status === 503;
 }
 
@@ -107,19 +111,17 @@ async function withFallback<T>(live: () => Promise<T>, demoRun: () => Promise<T>
   }
 }
 
-/** Quick reachability probe used once on app boot. */
 export async function probeBackend(): Promise<DataSource> {
   if (!LIVE_BACKEND_CONFIGURED) {
     setDataSource("demo");
     return "demo";
   }
   try {
-    await httpRequest<unknown>("/api/v1/health", { timeoutMs: 4000 });
+    await httpRequest<unknown>("/health", { timeoutMs: 4000 });
     setDataSource("live");
     return "live";
   } catch (error) {
     if (error instanceof ApiError && error.status >= 400 && error.status !== 404) {
-      // Server answered – it exists even if /health is missing.
       setDataSource("live");
       return "live";
     }
@@ -134,7 +136,7 @@ export function resetDemoData(): DemoState {
 }
 
 /* ------------------------------------------------------------------ *
- * Response normalisation (accepts the field variants the backend may use)
+ * Response normalisation
  * ------------------------------------------------------------------ */
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -169,7 +171,6 @@ function pickRecord(source: Record<string, unknown>, keys: string[]): Record<str
   return null;
 }
 
-/** Relative audio paths returned by the backend are resolved against its origin. */
 function resolveAudioUrl(value: string | undefined): string | null {
   if (!value) return null;
   if (/^(https?:|blob:|data:)/.test(value)) return value;
@@ -193,7 +194,7 @@ function normalizeTransactions(value: unknown): ExtractedTransaction[] {
       type: (type.includes("income") || type.includes("credit") || type.includes("earning")
         ? "income"
         : "expense") as TransactionType,
-      date: pickString(item, ["date", "transaction_date", "occurred_at"]) ?? undefined,
+      date: pickString(item, ["date", "transaction_date", "occurred_at"]) ?? todayLocalISO(),
       confidence: pickNumber(item, ["confidence", "confidence_score"]) ?? undefined,
       id: pickString(item, ["id", "transaction_id"]) ?? undefined,
       saved: item.saved === true,
@@ -216,11 +217,33 @@ export function normalizeAssistantResponse(raw: unknown): AssistantResponse {
     };
   }
 
-  const intentRaw = (pickString(record, ["intent", "detected_intent"]) ?? "unclear").toLowerCase();
+  const extractedRecord = pickRecord(record, ["extracted_data"]);
+  const rawTransactions =
+    record.transactions ??
+    record.extracted_transactions ??
+    (extractedRecord ? [extractedRecord] : []);
+
+  const transactions = normalizeTransactions(rawTransactions).filter((t) => t.amount > 0);
+  const firstTx = transactions[0];
+
+  const explicitResponse = pickString(record, [
+    "response",
+    "ai_response",
+    "reply",
+    "message",
+    "assistant_response",
+    "answer",
+  ]);
+
+  const intentRaw = (pickString(record, ["intent", "detected_intent"]) ?? "").toLowerCase();
   const intent = (
     ["expense_recording", "financial_question", "general_conversation", "unclear"].includes(intentRaw)
       ? intentRaw
-      : "unclear"
+      : firstTx
+        ? "expense_recording"
+        : explicitResponse
+          ? "financial_question"
+          : "unclear"
   ) as AssistantResponse["intent"];
 
   const clarificationRecord = pickRecord(record, ["clarification", "clarification_request"]);
@@ -249,17 +272,23 @@ export function normalizeAssistantResponse(raw: unknown): AssistantResponse {
   );
   const audioBase64 = pickString(record, ["audio_base64", "audio_content", "speech_base64"]);
 
+  const fallbackDescription = asRecord(extractedRecord)?.description;
+  const fallbackResponse = firstTx
+    ? `Found ₹${firstTx.amount} for ${firstTx.description || firstTx.category}.`
+    : typeof fallbackDescription === "string" && fallbackDescription.trim()
+      ? fallbackDescription
+      : "I processed your request.";
+
   return {
     success: record.success !== false,
     intent,
-    transcription: pickString(record, ["transcription", "transcript", "user_text", "text"]) ?? "",
-    response:
-      pickString(record, ["response", "reply", "message", "assistant_response", "answer"]) ??
-      "I processed your request.",
+    transcription:
+      pickString(record, ["transcription", "transcript", "user_message", "user_text", "text"]) ?? "",
+    response: explicitResponse ?? fallbackResponse,
     language: (pickString(record, ["language", "detected_language"]) as Lang | undefined) ?? undefined,
-    transactions: normalizeTransactions(record.transactions ?? record.extracted_transactions),
+    transactions,
     financial_data:
-      (pickRecord(record, ["financial_data", "financials", "data"]) as never) ?? null,
+      (pickRecord(record, ["financial_data", "financials", "context_used", "data"]) as never) ?? null,
     clarification,
     audio_url: audioUrl,
     audio_base64: audioBase64,
@@ -347,14 +376,13 @@ export const authApi = {
 };
 
 /* ------------------------------------------------------------------ *
- * Assistant – voice + text (bridge to the Python AI engine)
+ * Assistant – voice + text
  * ------------------------------------------------------------------ */
 
 export interface AssistantRequestMeta {
   language: Lang;
   contextMessageId?: string;
   pendingDraft?: Partial<ExtractedTransaction> | null;
-  /** Transcript obtained locally (Web Speech API) – demo mode / fallback hint. */
   localTranscript?: string;
   recordingDuration?: number;
 }
@@ -389,12 +417,7 @@ export const assistantApi = {
             : blob.type.includes("wav")
               ? "wav"
               : "webm";
-        formData.append("audio", blob, `recording.${extension}`);
-        formData.append("language", meta.language);
-        if (meta.contextMessageId) formData.append("context_message_id", meta.contextMessageId);
-        if (meta.localTranscript) formData.append("client_transcript", meta.localTranscript);
-        if (meta.pendingDraft)
-          formData.append("pending_draft", JSON.stringify(meta.pendingDraft));
+        formData.append("file", blob, `recording.${extension}`);
         const payload = await httpRequest<unknown>(ENDPOINTS.assistantVoice, {
           method: "POST",
           formData,
@@ -423,11 +446,10 @@ export const assistantApi = {
 
     return withFallback(
       async () => {
+        const month = currentLocalMonth();
         const payload = await httpPost<unknown>(ENDPOINTS.assistantText, {
-          text,
-          language: meta.language,
-          context_message_id: meta.contextMessageId,
-          pending_draft: meta.pendingDraft ?? undefined,
+          message: text,
+          month,
         });
         return normalizeAssistantResponse(payload);
       },
@@ -457,7 +479,7 @@ function transactionFromRaw(raw: unknown): Transaction | null {
     category: normalizeCategory(pickString(item, ["category", "category_name"])),
     description: pickString(item, ["description", "note", "merchant"]) ?? "Transaction",
     type: type.includes("income") || type.includes("credit") ? "income" : "expense",
-    date: (pickString(item, ["date", "transaction_date"]) ?? new Date().toISOString()).slice(0, 10),
+    date: (pickString(item, ["date", "transaction_date"]) ?? todayLocalISO()).slice(0, 10),
     created_at: pickString(item, ["created_at", "timestamp"]) ?? new Date().toISOString(),
     source: "manual",
   };
@@ -485,10 +507,8 @@ export const transactionsApi = {
     return withFallback(
       async () => {
         const params = new URLSearchParams();
-        if (filter.limit) params.set("limit", String(filter.limit));
         if (filter.month) params.set("month", filter.month);
-        if (filter.type && filter.type !== "all") params.set("type", filter.type);
-        if (filter.search) params.set("search", filter.search);
+        if (filter.type && filter.type !== "all") params.set("transaction_type", filter.type);
         const query = params.toString();
         const payload = await httpGet<unknown>(
           `${ENDPOINTS.transactions}${query ? `?${query}` : ""}`,
@@ -496,9 +516,19 @@ export const transactionsApi = {
         const rows = Array.isArray(payload)
           ? payload
           : (asRecord(payload)?.transactions as unknown[] | undefined) ?? [];
-        return rows
+        let mapped = rows
           .map(transactionFromRaw)
           .filter((t): t is Transaction => t !== null);
+        if (filter.search?.trim()) {
+          const needle = filter.search.toLowerCase();
+          mapped = mapped.filter(
+            (t) =>
+              t.description.toLowerCase().includes(needle) ||
+              t.category.toLowerCase().includes(needle) ||
+              String(t.amount).includes(needle),
+          );
+        }
+        return filter.limit ? mapped.slice(0, filter.limit) : mapped;
       },
       runDemo,
     );
@@ -512,7 +542,7 @@ export const transactionsApi = {
         category: normalizeCategory(input.category),
         description: input.description || input.category,
         type: input.type,
-        date: input.date ?? new Date().toISOString().slice(0, 10),
+        date: input.date ?? todayLocalISO(),
         created_at: new Date().toISOString(),
         source: "manual",
       };
@@ -526,10 +556,11 @@ export const transactionsApi = {
       async () => {
         const payload = await httpPost<unknown>(ENDPOINTS.transactions, {
           amount: input.amount,
+          currency: "INR",
           category: input.category,
           description: input.description,
-          type: input.type,
-          date: input.date,
+          transaction_type: input.type,
+          date: input.date ?? todayLocalISO(),
         });
         return transactionFromRaw(payload) ?? (await runDemo());
       },
@@ -537,7 +568,6 @@ export const transactionsApi = {
     );
   },
 
-  /** Persistence for AI-extracted transactions after user confirmation. */
   async createMany(inputs: NewTransactionInput[]): Promise<Transaction[]> {
     if (inputs.length === 0) return [];
 
@@ -549,7 +579,7 @@ export const transactionsApi = {
         category: normalizeCategory(input.category),
         description: input.description || input.category,
         type: input.type,
-        date: input.date ?? new Date().toISOString().slice(0, 10),
+        date: input.date ?? todayLocalISO(),
         created_at: new Date().toISOString(),
         source: "voice" as const,
       }));
@@ -561,16 +591,12 @@ export const transactionsApi = {
 
     return withFallback(
       async () => {
-        const payload = await httpPost<unknown>(ENDPOINTS.transactionsBulk, {
-          transactions: inputs.map((input) => ({ ...input })),
-        });
-        const rows = Array.isArray(payload)
-          ? payload
-          : (asRecord(payload)?.transactions as unknown[] | undefined) ?? inputs;
-        const mapped = rows
-          .map(transactionFromRaw)
-          .filter((t): t is Transaction => t !== null);
-        return mapped.length ? mapped : await runDemo();
+        const created: Transaction[] = [];
+        for (const input of inputs) {
+          const tx = await transactionsApi.create(input);
+          created.push(tx);
+        }
+        return created;
       },
       runDemo,
     );
@@ -602,8 +628,26 @@ export const budgetApi = {
     const runDemo = async () => demo().monthlyBudget;
     return withFallback(
       async () => {
-        const payload = await httpGet<unknown>(ENDPOINTS.budget);
-        return pickNumber(asRecord(payload) ?? {}, ["monthly_budget", "budget", "amount"]) ?? 0;
+        const month = currentLocalMonth();
+        const payload = await httpGet<unknown>(`${ENDPOINTS.budget}?month=${month}`);
+        if (Array.isArray(payload)) {
+          const overall = payload.find(
+            (item) =>
+              pickString(asRecord(item) ?? {}, ["category"])?.toLowerCase() === "overall",
+          );
+          if (overall) {
+            return pickNumber(asRecord(overall) ?? {}, ["monthly_limit", "monthly_budget", "budget"]) ?? 0;
+          }
+          return payload.reduce(
+            (sum, item) =>
+              sum + (pickNumber(asRecord(item) ?? {}, ["monthly_limit", "monthly_budget", "budget"]) ?? 0),
+            0,
+          );
+        }
+        return (
+          pickNumber(asRecord(payload) ?? {}, ["monthly_limit", "monthly_budget", "budget", "amount"]) ??
+          0
+        );
       },
       runDemo,
     );
@@ -618,66 +662,157 @@ export const budgetApi = {
     };
     return withFallback(
       async () => {
-        const payload = await httpPut<unknown>(ENDPOINTS.budget, { monthly_budget: amount });
-        return pickNumber(asRecord(payload) ?? {}, ["monthly_budget", "budget", "amount"]) ?? amount;
+        const month = currentLocalMonth();
+        const payload = await httpPost<unknown>(ENDPOINTS.budget, {
+          category: "overall",
+          monthly_limit: amount,
+          month,
+        });
+        return (
+          pickNumber(asRecord(payload) ?? {}, ["monthly_limit", "monthly_budget", "budget", "amount"]) ??
+          amount
+        );
       },
       runDemo,
     );
   },
 };
 
+async function fetchCachedAiInsight(
+  month: string,
+  totalExpense: number,
+  totalBudget: number,
+  topCategory: string,
+): Promise<string | null> {
+  if (totalExpense <= 0) return null;
+  const cacheKey = `paisabol.ai_insight.${month}.${totalExpense}.${totalBudget}.${topCategory}`;
+  try {
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) return cached;
+  } catch {
+    /* ignore */
+  }
+
+  try {
+    const res = await httpPost<Record<string, unknown>>(ENDPOINTS.assistantText, {
+      message: `Give one short, practical 1-sentence financial insight in English for ${month}. Total spent: ₹${totalExpense}, monthly budget: ₹${totalBudget}, top category: ${topCategory}.`,
+      month,
+    });
+    const reply = pickString(res, ["ai_response", "response", "reply", "message"]);
+    if (reply && reply.trim()) {
+      const cleaned = reply.trim();
+      try {
+        sessionStorage.setItem(cacheKey, cleaned);
+      } catch {
+        /* ignore */
+      }
+      return cleaned;
+    }
+  } catch {
+    /* deterministic fallback used below */
+  }
+  return null;
+}
+
 export const dashboardApi = {
   async summary(): Promise<DashboardSummary> {
-    const runDemo = async () => computeSummary(demo().transactions, demo().monthlyBudget);
-    return withFallback(
-      async () => {
-        const payload = asRecord(await httpGet<unknown>(ENDPOINTS.summary));
+    const runDemo = async (): Promise<DashboardSummary> =>
+      computeSummary(demo().transactions, demo().monthlyBudget);
+
+    return withFallback<DashboardSummary>(
+      async (): Promise<DashboardSummary> => {
+        const month = currentLocalMonth();
+        const [payloadRaw, allTxns] = await Promise.all([
+          httpGet<unknown>(`${ENDPOINTS.summary}?month=${month}`),
+          transactionsApi.list({ limit: 200, month }),
+        ]);
+
+        const payload = asRecord(payloadRaw);
         if (!payload) throw new ApiError("Empty summary payload", 500, "http_500");
-        const trend = Array.isArray(payload.monthly_trend) ? payload.monthly_trend : [];
+
+        const totalExpense = pickNumber(payload, ["total_expense", "total_spent"]) ?? 0;
+        const totalIncome = pickNumber(payload, ["total_income", "income"]) ?? 0;
+        const totalBudget = pickNumber(payload, ["total_budget", "monthly_budget", "budget"]) ?? 0;
+        const netSavings = pickNumber(payload, ["net_savings", "balance", "net"]) ?? 0;
+        const usedPercent =
+          pickNumber(payload, ["budget_spent_percentage", "budget_used_percent", "used_percent"]) ?? 0;
+
+        // Category breakdown from real expense transactions
+        const categoryTotals = new Map<string, number>();
+        for (const tx of allTxns) {
+          if (tx.type === "expense") {
+            const cat = tx.category || "other";
+            categoryTotals.set(cat, (categoryTotals.get(cat) ?? 0) + tx.amount);
+          }
+        }
+        const categoryBreakdown = Array.from(categoryTotals.entries())
+          .map(([category, amount]) => ({
+            category,
+            amount,
+            percentage: totalExpense > 0 ? Math.round((amount / totalExpense) * 100) : 0,
+          }))
+          .sort((a, b) => b.amount - a.amount);
+
+        const topCategory = categoryBreakdown[0]?.category ?? "other";
+
+        // Recent transactions (newest first, top 5)
+        const recentTransactions = [...allTxns]
+          .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
+          .slice(0, 5);
+
+        // 1-month trend (keep ISO date in `month` so charts.tsx parses it cleanly)
+        const byDay = new Map<string, { expense: number; income: number }>();
+        for (const tx of allTxns) {
+          const day = (tx.date || todayLocalISO()).slice(0, 10);
+          const entry = byDay.get(day) ?? { expense: 0, income: 0 };
+          if (tx.type === "income") entry.income += tx.amount;
+          else entry.expense += tx.amount;
+          byDay.set(day, entry);
+        }
+        const monthlyTrend = Array.from(byDay.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([dateStr, totals]) => ({
+            month: dateStr,
+            label: formatShortDay(dateStr),
+            expense: totals.expense,
+            income: totals.income,
+          }));
+
+        // AI insights (cached live call + guaranteed fallback)
+        const aiText = await fetchCachedAiInsight(month, totalExpense, totalBudget, topCategory);
+        const remaining = Math.max(0, totalBudget - totalExpense);
+        const fallbackInsight =
+          totalExpense > 0
+            ? totalBudget > 0
+              ? `You have used ${usedPercent.toFixed(1)}% of your ₹${totalBudget.toLocaleString("en-IN")} budget (₹${remaining.toLocaleString("en-IN")} left), led by ${topCategory}.`
+              : `You spent ₹${totalExpense.toLocaleString("en-IN")} so far this month, led by ${topCategory}.`
+            : "Log an expense by voice or text to generate AI insights.";
+
+        const insights = [
+          {
+            id: "ai-summary",
+            title: aiText ? "Sarvam AI Coach" : "Spending snapshot",
+            body: aiText ?? fallbackInsight,
+            summary: aiText ?? fallbackInsight,
+            tone: "info",
+          },
+        ];
+
         return {
-          total_expense: pickNumber(payload, ["total_expense", "total_spent"]) ?? 0,
-          total_income: pickNumber(payload, ["total_income", "income"]) ?? 0,
-          balance: pickNumber(payload, ["balance", "net"]) ?? 0,
-          month_expense: pickNumber(payload, ["month_expense", "this_month_expense"]) ?? 0,
-          month_income: pickNumber(payload, ["month_income"]) ?? 0,
-          monthly_budget: pickNumber(payload, ["monthly_budget", "budget"]) ?? 0,
-          remaining_budget: pickNumber(payload, ["remaining_budget", "budget_left"]) ?? 0,
-          budget_used_percent: pickNumber(payload, ["budget_used_percent", "used_percent"]) ?? 0,
-          transaction_count: pickNumber(payload, ["transaction_count", "count"]) ?? 0,
-          category_breakdown: (Array.isArray(payload.category_breakdown)
-            ? payload.category_breakdown
-            : []
-          ).map((row) => {
-            const item = asRecord(row) ?? {};
-            return {
-              category: normalizeCategory(pickString(item, ["category", "name"])),
-              amount: pickNumber(item, ["amount", "total"]) ?? 0,
-              count: pickNumber(item, ["count", "transactions"]) ?? 0,
-              percentage: pickNumber(item, ["percentage", "share"]),
-            };
-          }),
-          monthly_trend: trend.map((row) => {
-            const item = asRecord(row) ?? {};
-            return {
-              month: pickString(item, ["month", "label"]) ?? "",
-              expense: pickNumber(item, ["expense", "total_expense"]) ?? 0,
-              income: pickNumber(item, ["income", "total_income"]) ?? 0,
-            };
-          }),
-          recent_transactions:
-            (Array.isArray(payload.recent_transactions) ? payload.recent_transactions : [])
-              .map(transactionFromRaw)
-              .filter((t): t is Transaction => t !== null) ?? [],
-          insights: (Array.isArray(payload.insights) ? payload.insights : []).map((row, index) => {
-            if (typeof row === "string") return { id: `insight-${index}`, text: row };
-            const item = asRecord(row) ?? {};
-            return {
-              id: pickString(item, ["id"]) ?? `insight-${index}`,
-              text: pickString(item, ["text", "message", "insight"]) ?? "",
-              tone: (pickString(item, ["tone", "type"]) as "positive" | "warning" | "neutral") ?? "neutral",
-            };
-          }),
-        };
+          total_expense: totalExpense,
+          total_income: totalIncome,
+          balance: netSavings,
+          month_expense: totalExpense,
+          month_income: totalIncome,
+          monthly_budget: totalBudget,
+          remaining_budget: remaining,
+          budget_used_percent: usedPercent,
+          transaction_count: pickNumber(payload, ["transaction_count", "count"]) ?? allTxns.length,
+          category_breakdown: categoryBreakdown,
+          monthly_trend: monthlyTrend,
+          recent_transactions: recentTransactions,
+          insights,
+        } as unknown as DashboardSummary;
       },
       runDemo,
     );

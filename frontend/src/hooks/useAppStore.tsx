@@ -54,6 +54,7 @@ interface AppState {
 
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
+  updateProfileName: (name: string) => void;
   logout: () => Promise<void>;
   resetDemoData: () => void;
 }
@@ -149,7 +150,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const value = await api.budget.update(amount);
         setMonthlyBudget(value);
         await refreshFinance({ silent: true });
-        notify({ tone: "success", title: "Budget updated", message: `Monthly budget set to ₹${amount.toLocaleString("en-IN")}.` });
+        notify({
+          tone: "success",
+          title: "Budget updated",
+          message: `Monthly budget set to ₹${amount.toLocaleString("en-IN")}.`,
+        });
         return true;
       } catch (error) {
         notify({
@@ -236,7 +241,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const { user: authenticated, token } = await api.auth.login(email, password);
         if (token) {
-          // In demo mode this is a placeholder; the backend issues a real JWT.
           try {
             localStorage.setItem(STORAGE_KEYS.token, token);
           } catch {
@@ -282,6 +286,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [refreshFinance],
   );
 
+  const updateProfileName = useCallback(
+    (name: string) => {
+      const cleaned = name.trim();
+      if (!cleaned) return;
+      setUser((prev) => {
+        const updated: AuthUser = {
+          id: prev?.id ?? "user",
+          name: cleaned,
+          email: prev?.email ?? "",
+        };
+        writeJSON(STORAGE_KEYS.user, updated);
+        return updated;
+      });
+      notify({ tone: "success", title: "Profile updated", message: `Now signed in as ${cleaned}.` });
+    },
+    [notify],
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.auth.logout();
@@ -313,10 +335,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (async () => {
       const mode = await api.probeBackend();
       setDataSource(mode);
-      await refreshFinance({ silent: true });
-      if (!readJSON<AuthUser>(STORAGE_KEYS.user)) {
-        // No backend auth yet – enter the workspace directly (demo / guest).
+      const savedUser = readJSON<AuthUser>(STORAGE_KEYS.user);
+      if (savedUser?.name) {
+        setUser(savedUser);
         setAuthStatus("signed-in");
+        await refreshFinance({ silent: true });
+      } else {
+        setAuthStatus("signed-out");
       }
     })();
   }, [refreshFinance]);
@@ -347,6 +372,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dismissToast,
       login,
       register,
+      updateProfileName,
       logout,
       resetDemoData,
     }),
@@ -372,6 +398,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dismissToast,
       login,
       register,
+      updateProfileName,
       logout,
       resetDemoData,
     ],
