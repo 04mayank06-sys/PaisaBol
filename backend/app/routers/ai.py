@@ -57,26 +57,51 @@ async def process_voice_expense(
 ):
     content_type = file.content_type or ""
     filename = (file.filename or "").lower()
+
     if not content_type.startswith("audio/") and not filename.endswith(
         (".wav", ".mp3", ".m4a", ".ogg", ".webm")
     ):
-        raise HTTPException(status_code=400, detail="Uploaded file must be an audio file.")
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file must be an audio file."
+        )
 
+    # STEP 1: Transcribe audio
     audio_bytes = await file.read()
     transcript = ai_service.transcribe_audio(audio_bytes)
+
+    # STEP 2: Detect intent
     intent_result = ai_service.detect_user_intent(transcript)
+
     detected_intent = intent_result["intent"]
-    detected_language = intent_result["language"]
+    detected_language = intent_result.get("language", "english")
 
     tts_language = {
-    "english": "en-IN",
-    "hindi": "hi-IN",
-    "hinglish": "hi-IN",
-    }.get(detected_language, "hi-IN")
-    extracted = ai_service.extract_expense(transcript)
+        "english": "en-IN",
+        "hindi": "hi-IN",
+        "hinglish": "hi-IN",
+    }.get(detected_language, "en-IN")
 
-    amount = float(extracted.get("amount") or 0.0)
-    if detected_intent == "expense_recording" and amount > 0:
+    # STEP 3: Expense recording
+    if detected_intent == "expense_recording":
+
+        extracted = ai_service.extract_expense(transcript)
+        amount = float(extracted.get("amount") or 0.0)
+
+        if amount <= 0:
+            ai_reply = (
+                "I couldn't identify the expense amount. "
+                "Could you please repeat it?"
+            )
+
+            return {
+                "intent": "expense_recording",
+                "transcript": transcript,
+                "extracted_data": extracted,
+                "ai_response": ai_reply,
+                **_generate_audio_payload(ai_reply, tts_language),
+            }
+
         confirmation_prompts = {
             "english": (
                 f"Detected ₹{amount:g} for "
@@ -96,7 +121,10 @@ async def process_voice_expense(
             ),
         }
 
-        ai_reply = confirmation_prompts[detected_language]
+        ai_reply = confirmation_prompts.get(
+            detected_language,
+            confirmation_prompts["english"]
+        )
 
         return {
             "intent": "expense_recording",
@@ -106,8 +134,11 @@ async def process_voice_expense(
             **_generate_audio_payload(ai_reply, tts_language),
         }
 
+    # STEP 4: Financial question
     elif detected_intent == "financial_question":
+
         target_month = datetime.now().strftime("%Y-%m")
+
         enriched_context = _build_enriched_context(
             target_month, db, current_user
         )
@@ -122,6 +153,7 @@ async def process_voice_expense(
             message=transcript,
             response=ai_reply,
         )
+
         db.add(convo)
         db.commit()
 
@@ -134,12 +166,45 @@ async def process_voice_expense(
             **_generate_audio_payload(ai_reply, tts_language),
         }
 
-    else:
+    # STEP 5: General conversation
+    elif detected_intent == "general_conversation":
+
+        ai_reply = ai_service.generate_general_response(
+            user_message=transcript,
+            language=detected_language,
+        )
+
+        convo = models.Conversation(
+            user_id=current_user.id,
+            message=transcript,
+            response=ai_reply,
+        )
+
+        db.add(convo)
+        db.commit()
+
         return {
-            "intent": detected_intent,
+            "intent": "general_conversation",
             "transcript": transcript,
             "extracted_data": None,
-            "ai_response": "I couldn't process that request. Please try again.",
+            "ai_response": ai_reply,
+            **_generate_audio_payload(ai_reply, tts_language),
+        }
+
+    # STEP 6: Unclear intent
+    else:
+
+        ai_reply = (
+            "Sorry, I couldn't understand that. "
+            "Could you please repeat?"
+        )
+
+        return {
+            "intent": "unclear",
+            "transcript": transcript,
+            "extracted_data": None,
+            "ai_response": ai_reply,
+            **_generate_audio_payload(ai_reply, tts_language),
         }
 
 @router.post("/chat", response_model=schemas.AIChatResponse)
@@ -150,17 +215,47 @@ def ai_money_coach_chat(
 ):
     target_month = payload.month or datetime.now().strftime("%Y-%m")
     msg = (payload.message or "").strip()
+
+    if not msg:
+        raise HTTPException(
+            status_code=400,
+            detail="Message cannot be empty."
+        )
+
+    # STEP 1: Detect intent
+    intent_result = ai_service.detect_user_intent(msg)
+
+    detected_intent = intent_result["intent"]
+    detected_language = intent_result.get("language", "english")
+
     added_tx = None
 
-    # If the user asks to add/record an expense in chat, persist it to SQLite first
-    if msg and ADD_SPENT_PATTERN.search(msg) and "?" not in msg:
+    # STEP 2: Expense recording
+    if detected_intent == "expense_recording":
+
         extracted = ai_service.extract_expense(msg) or {}
         amount = float(extracted.get("amount") or 0.0)
+
         if amount > 0:
-            tx_type = "income" if str(extracted.get("type", "")).lower() == "income" else "expense"
-            category = str(extracted.get("category") or "other").strip() or "other"
-            description = str(extracted.get("description") or msg).strip()
-            tx_date = str(extracted.get("date") or f"{target_month}-01")
+
+            tx_type = (
+                "income"
+                if str(extracted.get("transaction_type", "")).lower() == "income"
+                else "expense"
+            )
+
+            category = str(
+                extracted.get("category") or "other"
+            ).strip() or "other"
+
+            description = str(
+                extracted.get("description") or msg
+            ).strip()
+
+            tx_date = str(
+                extracted.get("date") or f"{target_month}-01"
+            )
+
             if not tx_date.startswith(target_month):
                 tx_date = datetime.now().strftime("%Y-%m-%d")
 
@@ -173,39 +268,73 @@ def ai_money_coach_chat(
                 transaction_type=tx_type,
                 date=tx_date,
             )
+
             db.add(added_tx)
             db.commit()
             db.refresh(added_tx)
 
-    enriched_context = _build_enriched_context(target_month, db, current_user)
+            ai_reply = (
+                f"Your {tx_type} of ₹{amount:g} for "
+                f"{description} has been recorded successfully."
+            )
 
-    coach_prompt = msg
-    if added_tx is not None:
-        coach_prompt = (
-            f"The user just recorded a {added_tx.transaction_type} of ₹{added_tx.amount:g} "
-            f"({added_tx.category}: {added_tx.description}). Confirm it is now saved in their "
-            f"totals and give a brief, helpful reply to: {msg}"
+        else:
+            ai_reply = (
+                "I couldn't identify the amount clearly. "
+                "Could you please provide the amount again?"
+            )
+
+    # STEP 3: Financial question
+    elif detected_intent == "financial_question":
+
+        enriched_context = _build_enriched_context(
+            target_month, db, current_user
         )
 
-    ai_reply = ai_service.generate_financial_insight(
-        context=enriched_context,
-        user_message=coach_prompt,
-    )
+        ai_reply = ai_service.generate_financial_insight(
+            context=enriched_context,
+            user_message=msg,
+        )
 
+    # STEP 4: General conversation
+    elif detected_intent == "general_conversation":
+
+        ai_reply = ai_service.generate_general_response(
+            user_message=msg,
+            language=detected_language,
+        )
+
+    # STEP 5: Unclear intent
+    else:
+
+        enriched_context = {}
+
+        ai_reply = (
+            "Sorry, I couldn't understand that. "
+            "Could you please rephrase your message?"
+        )
+
+    # STEP 6: Save conversation
     convo = models.Conversation(
         user_id=current_user.id,
         message=msg,
         response=ai_reply,
     )
+
     db.add(convo)
     db.commit()
+
+    # STEP 7: Return response
+    if detected_intent != "unclear" and detected_intent != "financial_question":
+        enriched_context = _build_enriched_context(
+            target_month, db, current_user
+        )
 
     return {
         "user_message": msg,
         "ai_response": ai_reply,
         "context_used": enriched_context,
     }
-
 
 @router.post("/speak")
 def text_to_speech(payload: schemas.AISpeakRequest):

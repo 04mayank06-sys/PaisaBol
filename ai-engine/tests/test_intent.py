@@ -2,27 +2,42 @@ from services.intent_detection import detect_intent
 
 
 test_messages = [
-    # English
+    # English expense recording
     "I spent 300 rupees on lunch today.",
 
-    # Hindi
+    # Hindi expense recording
     "आज मैंने दोपहर के खाने पर 300 रुपये खर्च किए।",
 
-    # Hinglish
+    # Hinglish expense recording
     "Aaj maine lunch pe 300 rupees spend kiye.",
 
-    # Financial question
+    # Financial questions
     "Mere budget mein kitne paise bache hain?",
+    "How much did I spend this month?",
 
-    # General conversation
-    "Hello PaisaBol!"
+    # General conversation - English
+    "Hi",
+    "Hello",
+    "Hello PaisaBol!",
+    "How are you?",
+    "Who are you?",
+    "Tell me a joke",
+    "Thank you!",
+
+    # General conversation - Hinglish
+    "Kaise ho?",
+    "Kya haal hai?",
+    "Koi joke sunao",
+
+    # Mixed messages - must not become general conversation
+    "Hi, I spent 200 rupees on coffee.",
+    "Hello, how much did I spend today?",
 ]
 
 
 for message in test_messages:
 
     print("\n================================")
-
     print("USER MESSAGE:")
     print(message)
 

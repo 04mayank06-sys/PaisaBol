@@ -1,6 +1,6 @@
 import os
 import json
-from unittest import result
+import re
 
 from dotenv import load_dotenv
 from sarvamai import SarvamAI
@@ -19,6 +19,109 @@ client = SarvamAI(
 )
 
 
+# Pure greetings and small-talk expressions.
+# These are matched against the ENTIRE message,
+# so mixed financial messages still reach Sarvam.
+
+ENGLISH_GENERAL = {
+    "hi",
+    "hello",
+    "hey",
+    "hi there",
+    "hello there",
+    "hey there",
+    "good morning",
+    "good afternoon",
+    "good evening",
+    "good night",
+    "how are you",
+    "how are you doing",
+    "how is it going",
+    "how's it going",
+    "what's up",
+    "who are you",
+    "what can you do",
+    "tell me a joke",
+    "make me laugh",
+    "thank you",
+    "thanks",
+    "bye",
+    "goodbye",
+}
+
+HINDI_GENERAL = {
+    "नमस्ते",
+    "नमस्कार",
+    "आप कैसे हैं",
+    "कैसे हो",
+    "आप कौन हैं",
+    "शुक्रिया",
+    "धन्यवाद",
+}
+
+HINGLISH_GENERAL = {
+    "kaise ho",
+    "kaise hain",
+    "kya haal hai",
+    "aap kaise ho",
+    "aap kaun ho",
+    "tum kaun ho",
+    "kya kar rahe ho",
+    "koi joke sunao",
+    "ek joke sunao",
+    "majak sunao",
+    "shukriya",
+    "badhiya",
+}
+
+
+def normalize_text(text: str) -> str:
+    """Normalize text for exact small-talk matching."""
+
+    text = text.lower().strip()
+    text = re.sub(r"[^\w\s']", "", text)
+    text = re.sub(r"\s+", " ", text)
+
+    return text
+
+
+def detect_simple_conversation(user_text: str):
+    """
+    Identify obvious greetings and small talk.
+
+    Only matches complete messages.
+    Does not override messages containing financial information.
+    """
+
+    normalized = normalize_text(user_text)
+
+    if normalized in ENGLISH_GENERAL:
+        return {
+            "intent": "general_conversation",
+            "confidence": 0.99,
+            "reason": "Recognized English greeting or small talk.",
+            "language": "english",
+        }
+
+    if normalized in HINDI_GENERAL:
+        return {
+            "intent": "general_conversation",
+            "confidence": 0.99,
+            "reason": "Recognized Hindi greeting or small talk.",
+            "language": "hindi",
+        }
+
+    if normalized in HINGLISH_GENERAL:
+        return {
+            "intent": "general_conversation",
+            "confidence": 0.99,
+            "reason": "Recognized Hinglish greeting or small talk.",
+            "language": "hinglish",
+        }
+
+    return None
+
+
 def detect_intent(user_text: str) -> dict:
     """
     Identify what the user wants to do.
@@ -33,11 +136,19 @@ def detect_intent(user_text: str) -> dict:
     if not user_text or not user_text.strip():
         raise ValueError("User input cannot be empty")
 
+    # STEP 1: Handle obvious greetings and small talk.
+    simple_result = detect_simple_conversation(user_text)
+
+    if simple_result:
+        print("Detected simple conversation:", simple_result["intent"])
+        return simple_result
+
+    # STEP 2: Use Sarvam for all other messages.
     prompt = f"""
 You are the intent detection system for PaisaBol,
 an AI-powered personal finance assistant.
 
-Analyse the user's message and identify their intent.
+Classify the user's ACTUAL message into exactly one intent.
 
 USER MESSAGE:
 {user_text}
@@ -45,34 +156,72 @@ USER MESSAGE:
 AVAILABLE INTENTS:
 
 1. expense_recording:
-   User is reporting an income or expense.
+   The user is reporting an income or expense.
+   Examples:
+   - I spent 200 rupees on lunch.
+   - I bought groceries for 500.
+   - Add 1000 rupees as my salary.
+   - Aaj 300 ka petrol bharwaya.
+   - Maine 200 rupaye kharch kiye.
 
 2. financial_question:
-   User is asking about spending, budget,
-   savings, transactions or financial insights.
+   The user is asking about their finances.
+   Examples:
+   - How much did I spend this month?
+   - What is my remaining budget?
+   - Which category costs me the most?
+   - How much did I save?
+   - Mera total kharcha kitna hai?
 
 3. general_conversation:
-   Greetings or general conversation.
+   The user is having ordinary conversation that is
+   not about recording or analysing finances.
+   Examples:
+   - Hi, how are you?
+   - Who are you?
+   - What can you do?
+   - Tell me a joke.
+   - Thank you!
+   - Good morning.
 
 4. unclear:
-   The message is incomplete or its intent
-   cannot be confidently determined.
+   The message is incomplete or its intent cannot
+   be confidently determined.
 
-IMPORTANT RULES:
+IMPORTANT CLASSIFICATION RULES:
 
-- Do not confuse reporting an expense with asking
+- A greeting followed by an expense is expense_recording.
+  Example: "Hi, I spent 200 on lunch."
+
+- A greeting followed by a financial question is
+  financial_question.
+  Example: "Hello, how much did I spend today?"
+
+- Do not classify every question as financial_question.
+
+- Do not classify ordinary conversation as a
+  financial_question merely because PaisaBol is
+  a personal finance assistant.
+
+- Asking who PaisaBol is or what it can do is
+  general_conversation.
+
+- Distinguish reporting an expense from asking
   about an expense.
-- Understand Hindi, English and Hinglish.
-- Do not invent information.
-- Return ONLY valid JSON.
 
-RESPONSE FORMAT:
+- Understand Hindi, English and Hinglish.
+
+- Detect the language of the user's actual message.
+
+- Never invent information.
+
+Return ONLY valid JSON in this format:
 
 {{
-    "intent": "expense_recording",
+    "intent": "general_conversation",
     "confidence": 0.98,
-    "reason": "User is reporting a purchase.",
-    "language": "hinglish"
+    "reason": "User is greeting the assistant.",
+    "language": "english"
 }}
 
 The intent must be one of the four available intents.
@@ -82,13 +231,6 @@ Language must be exactly one of:
 - english
 - hindi
 - hinglish
-
-Detect the language of the user's actual message.
-- english: Primarily English.
-- hindi: Primarily Hindi.
-- hinglish: Natural mixture of Hindi and English.
-
-Detect language independently for every message.
 """
 
     try:
@@ -114,7 +256,6 @@ Detect language independently for every message.
         if not answer:
             raise ValueError("Sarvam returned empty intent response")
 
-        # Remove possible Markdown formatting
         answer = answer.strip()
 
         if answer.startswith("```"):
@@ -138,19 +279,28 @@ Detect language independently for every message.
         if not 0 <= confidence <= 1:
             raise ValueError("Invalid confidence score")
 
-        allowed_languages = {"english", "hindi", "hinglish"}
+        allowed_languages = {
+            "english",
+            "hindi",
+            "hinglish"
+        }
 
-        language = str(result.get("language", "")).lower().strip()
+        language = str(
+            result.get("language", "")
+        ).lower().strip()
 
         if language not in allowed_languages:
             raise ValueError("Invalid language returned by Sarvam")
+
+        print("Detected intent:", result["intent"])
         print("Detected language:", language)
+
         return {
-    "intent": result["intent"],
-    "confidence": confidence,
-    "reason": result.get("reason", ""),
-    "language": language
-}
+            "intent": result["intent"],
+            "confidence": confidence,
+            "reason": result.get("reason", ""),
+            "language": language
+        }
 
     except Exception as e:
 

@@ -126,7 +126,7 @@ class AIChatResponse(BaseModel):
     user_message: str
     ai_response: str
     context_used: Dict[str, Any]
-
+    intent: str = "general_conversation"
 
 class AISpeakRequest(BaseModel):
     text: str = Field(..., min_length=1)

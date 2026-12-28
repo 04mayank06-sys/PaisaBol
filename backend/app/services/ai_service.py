@@ -32,6 +32,21 @@ def generate_financial_insight(context: dict, user_message: str) -> str:
         return mock_ai.generate_financial_insight(context, user_message)
     return sarvam_ai.generate_financial_insight(context, user_message)
 
+def generate_general_response(
+    user_message: str,
+    language: str = "english"
+) -> str:
+    """
+    Generate a response for general conversation.
+    """
+
+    if settings.MOCK_AI or not sarvam_ai:
+        return "Hi! I'm PaisaBol, your friendly AI assistant. How can I help you today?"
+
+    return sarvam_ai.generate_general_response(
+        user_message=user_message,
+        language=language
+    )
 
 def generate_speech(text: str, language: str = "hi-IN") -> bytes:
     if settings.MOCK_AI or not sarvam_ai:

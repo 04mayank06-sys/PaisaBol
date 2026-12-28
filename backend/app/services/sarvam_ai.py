@@ -21,6 +21,7 @@ try:
     from services.financial_insights import generate_financial_insight as sarvam_financial_insight
     from services.speech_service import generate_speech as sarvam_generate_speech
     from services.intent_detection import detect_intent as sarvam_detect_intent
+    from services.general_conversation import generate_general_response as sarvam_general_response
 except ImportError as e:
     print(f"Warning: Could not import ai-engine services: {e}")
     sarvam_extract_expense = None
@@ -28,7 +29,7 @@ except ImportError as e:
     sarvam_financial_insight = None
     sarvam_generate_speech = None
     sarvam_detect_intent = None
-
+    sarvam_general_response = None
 
 def extract_expense(text: str) -> dict:
     """
@@ -178,3 +179,21 @@ def generate_speech(text: str, language: str = "hi-IN") -> bytes:
                 pass
 
     raise FileNotFoundError("Audio generation failed: output file not found")
+
+def generate_general_response(
+    user_message: str,
+    language: str = "english"
+) -> str:
+    """
+    Adapter: Generates natural responses for general conversation.
+    """
+
+    if not sarvam_general_response:
+        raise RuntimeError(
+            "General conversation service unavailable"
+        )
+
+    return sarvam_general_response(
+        user_message=user_message,
+        language=language
+    )

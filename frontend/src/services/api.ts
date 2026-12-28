@@ -9,7 +9,7 @@ import {
   type DemoState,
 } from "@/services/mock/mockData";
 import { mockProcessAudio, mockProcessText } from "@/services/mock/mockEngine";
-import { normalizeCategory } from "@/lib/format";
+import { normalizeCategory, monthLabel } from "@/lib/format";
 import type {
   AssistantResponse,
   AuthUser,
@@ -760,23 +760,33 @@ export const dashboardApi = {
           .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
           .slice(0, 5);
 
-        // 1-month trend (keep ISO date in `month` so charts.tsx parses it cleanly)
-        const byDay = new Map<string, { expense: number; income: number }>();
-        for (const tx of allTxns) {
-          const day = (tx.date || todayLocalISO()).slice(0, 10);
-          const entry = byDay.get(day) ?? { expense: 0, income: 0 };
-          if (tx.type === "income") entry.income += tx.amount;
-          else entry.expense += tx.amount;
-          byDay.set(day, entry);
-        }
-        const monthlyTrend = Array.from(byDay.entries())
-          .sort((a, b) => a[0].localeCompare(b[0]))
-          .map(([dateStr, totals]) => ({
-            month: dateStr,
-            label: formatShortDay(dateStr),
-            expense: totals.expense,
-            income: totals.income,
-          }));
+        // Monthly trend: aggregate all transactions by YYYY-MM
+const byMonth = new Map<string, { expense: number; income: number }>();
+
+for (const tx of allTxns) {
+  const monthKey = (tx.date || todayLocalISO()).slice(0, 7);
+
+  const entry = byMonth.get(monthKey) ?? {
+    expense: 0,
+    income: 0,
+  };
+
+  if (tx.type === "income") {
+    entry.income += tx.amount;
+  } else {
+    entry.expense += tx.amount;
+  }
+
+  byMonth.set(monthKey, entry);
+}
+
+const monthlyTrend = Array.from(byMonth.entries())
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([month, totals]) => ({
+  month: `${month}-01`,
+  expense: totals.expense,
+  income: totals.income,
+}));
 
         // AI insights (cached live call + guaranteed fallback)
         const aiText = await fetchCachedAiInsight(month, totalExpense, totalBudget, topCategory);

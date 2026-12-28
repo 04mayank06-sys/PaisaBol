@@ -269,11 +269,7 @@ export function AppShell({
 </div>
   
           <div className="ml-auto flex items-center gap-2">
-            <div className="hidden sm:block">
-  <DataSourceBadge />
-</div>
-            
-            <div className="lg:hidden">
+  <div className="lg:hidden">
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
