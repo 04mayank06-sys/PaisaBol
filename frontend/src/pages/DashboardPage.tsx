@@ -101,76 +101,147 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
         : [];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 lg:px-8">
-      {/* stats */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label={`Spent · ${monthLabelNow}`}
-          value={formatINR(spent)}
-          tone="expense"
-          hint={`${summary.transaction_count} transactions`}
-        />
-        <StatCard label="Income" value={formatINR(income)} tone="income" hint="This month" />
-        <StatCard
-          label="Budget left"
-          value={formatINR(remaining)}
-          tone={remaining < 0 ? "warning" : "neutral"}
-          hint={budget > 0 ? `${percent(usedPercent)} of ${formatCompactINR(budget)} used` : "Set a budget"}
-        />
-        <StatCard
-          label="Net savings"
-          value={formatINR(income - spent)}
-          tone={income - spent >= 0 ? "income" : "warning"}
-          hint="Income minus expenses"
-        />
-      </div>
-
-      {/* budget */}
-      <Card className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 lg:px-8">
+            {/* Financial overview */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Monthly budget</h2>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+              Your finances
+            </p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
+              Money at a glance
+            </h2>
+          </div>
+          <p className="text-xs text-slate-400">{monthLabelNow}</p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Total expenses"
+            value={formatINR(spent)}
+            tone="expense"
+            hint={`${summary.transaction_count} transactions this month`}
+          />
+
+          <StatCard
+            label="Total income"
+            value={formatINR(income)}
+            tone="income"
+            hint="Received this month"
+          />
+
+          <StatCard
+            label="Budget remaining"
+            value={formatINR(remaining)}
+            tone={remaining < 0 ? "warning" : "neutral"}
+            hint={budget > 0 ? `${percent(usedPercent)} of budget used` : "Set a monthly budget"}
+          />
+
+          <StatCard
+            label="Net savings"
+            value={formatINR(income - spent)}
+            tone={income - spent >= 0 ? "income" : "warning"}
+            hint="Income minus expenses"
+          />
+        </div>
+      </section>
+
+            {/* Monthly budget overview */}
+      <Card className="overflow-hidden border border-slate-200/70 p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+              Monthly planning
+            </p>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-900">
+              Budget overview
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
               {budget > 0
-                ? `${formatINR(spent)} spent of ${formatINR(budget)}`
-                : "No budget set yet — add one in the Budget tab."}
+                ? `${formatINR(spent)} spent out of ${formatINR(budget)}`
+                : "Set a monthly budget to start tracking your spending."}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge tone={remaining < 0 ? "danger" : usedPercent > 75 ? "warning" : "success"}>
-              {budget > 0 ? `${percent(usedPercent)} used` : "no budget"}
-            </Badge>
-            <Button size="sm" variant="outline" onClick={() => onNavigate("budget")}>
-              Manage
-            </Button>
+
+          <Button size="sm" variant="outline" onClick={() => onNavigate("budget")}>
+            Manage budget →
+          </Button>
+        </div>
+
+        <div className="mt-6 grid gap-5 sm:grid-cols-3">
+          <div>
+            <p className="text-xs text-slate-400">Monthly budget</p>
+            <p className="mt-1 text-xl font-bold text-slate-900">
+              {formatINR(budget)}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-400">Amount spent</p>
+            <p className="mt-1 text-xl font-bold text-rose-600">
+              {formatINR(spent)}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-slate-400">
+              {remaining < 0 ? "Over budget" : "Available balance"}
+            </p>
+            <p className={cn(
+              "mt-1 text-xl font-bold",
+              remaining < 0 ? "text-rose-600" : "text-emerald-600"
+            )}>
+              {formatINR(Math.abs(remaining))}
+            </p>
           </div>
         </div>
-        <ProgressBar
-          value={usedPercent}
-          className="mt-4 h-2.5"
-          barClassName={cn(
-            "bg-gradient-to-r",
-            remaining < 0
-              ? "from-rose-500 to-rose-400"
-              : usedPercent > 75
-                ? "from-amber-500 to-orange-400"
-                : "from-indigo-600 to-cyan-400",
-          )}
-        />
-        <div className="mt-2 flex justify-between text-[11px] text-slate-400">
-          <span>{formatINR(0)}</span>
-          <span>{budget > 0 ? formatINR(budget) : "—"}</span>
+
+        <div className="mt-6">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">
+              Budget utilization
+            </span>
+            <Badge tone={remaining < 0 ? "danger" : usedPercent > 75 ? "warning" : "success"}>
+              {budget > 0 ? `${percent(usedPercent)} used` : "Not configured"}
+            </Badge>
+          </div>
+
+          <ProgressBar
+            value={usedPercent}
+            className="h-3"
+            barClassName={cn(
+              "bg-gradient-to-r",
+              remaining < 0
+                ? "from-rose-500 to-rose-400"
+                : usedPercent > 75
+                  ? "from-amber-500 to-orange-400"
+                  : "from-indigo-600 to-cyan-400"
+            )}
+          />
+
+          <div className="mt-2 flex justify-between text-[11px] text-slate-400">
+            <span>₹0</span>
+            <span>{budget > 0 ? formatINR(budget) : "No budget set"}</span>
+          </div>
         </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* categories */}
-        <Card className="border border-slate-200/70 p-6 shadow-sm lg:col-span-2">
+                <Card className="border border-slate-200/70 p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Where your money goes</h2>
+                        <div>
+              <h2 className="text-base font-bold tracking-tight text-slate-900">
+                Spending breakdown
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                See where your money is going
+              </p>
+            </div>
             <Badge tone="neutral">{monthLabelNow}</Badge>
           </div>
-          <div className="mt-6 flex flex-col items-center gap-8 sm:flex-row sm:gap-10">
+                    <div className="mt-7 flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-10">
             <div className="relative shrink-0">
               <DonutChart
                 data={(summary.category_breakdown ?? []).map((row) => ({
@@ -179,7 +250,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
                 }))}
                 centerValue={formatCompactINR(spent)}
                 centerLabel="total spent"
-                size={168}
+                size={184}
               />
             </div>
             <div className="min-w-0 flex-1">
@@ -213,7 +284,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
                 : "bg-indigo-500",
           )}
         />
-        <span className="min-w-0 flex-1 break-words">{insight.text}</span>
+        <span className="min-w-0 flex-1 wrap-break-word">{insight.text}</span>
       </li>
     ))}
 
@@ -234,21 +305,66 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* trend */}
-        <Card className="border border-slate-200/70 p-6 shadow-sm lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">1-month trend</h2>
-            <div className="flex items-center gap-3 text-[11px] text-slate-400">
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-indigo-500" /> Expense
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" /> Income
-              </span>
+                {/* Cash flow */}
+        <Card className="border border-slate-200/70 p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold tracking-tight text-slate-900">
+                Cash flow
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Income compared with expenses
+              </p>
+            </div>
+
+            <Badge tone="neutral">Monthly overview</Badge>
+          </div>
+
+          <div className="mt-5 grid grid-cols-3 gap-3">
+            <div className="rounded-xl bg-rose-50/70 p-3">
+              <p className="text-[10px] font-medium text-slate-500 sm:text-xs">
+                Expenses
+              </p>
+              <p className="mt-1 text-sm font-bold text-rose-600 sm:text-base">
+                {formatCompactINR(spent)}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-emerald-50/70 p-3">
+              <p className="text-[10px] font-medium text-slate-500 sm:text-xs">
+                Income
+              </p>
+              <p className="mt-1 text-sm font-bold text-emerald-600 sm:text-base">
+                {formatCompactINR(income)}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-indigo-50/70 p-3">
+              <p className="text-[10px] font-medium text-slate-500 sm:text-xs">
+                Net balance
+              </p>
+              <p className={cn(
+                "mt-1 text-sm font-bold sm:text-base",
+                income - spent >= 0 ? "text-indigo-700" : "text-rose-600"
+              )}>
+                {formatCompactINR(income - spent)}
+              </p>
             </div>
           </div>
+
+          <div className="mt-5 flex items-center justify-end gap-4 text-[11px] text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
+              Expenses
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Income
+            </span>
+          </div>
+
           <TrendBars
-            className="mt-4"
+            className="mt-3"
             data={(summary.monthly_trend ?? []).map((point) => ({
               month: monthLabel(point.month),
               expense: point.expense,
@@ -257,18 +373,28 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
           />
         </Card>
 
-        {/* recent */}
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Recent transactions</h2>
+                {/* Recent transactions */}
+        <Card className="flex min-w-0 flex-col border border-slate-200/70 p-5 shadow-sm transition-shadow hover:shadow-md">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold tracking-tight text-slate-900">
+                Recent transactions
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Your latest money activity
+              </p>
+            </div>
+
             <button
               type="button"
               onClick={() => onNavigate("transactions")}
-              className="text-[11px] font-medium text-indigo-600 hover:text-indigo-500 hover:underline"            >
-              View all
+              className="shrink-0 text-xs font-semibold text-indigo-600 transition-colors hover:text-indigo-800"
+            >
+              View all →
             </button>
           </div>
-          <div className="mt-3">
+
+          <div className="mt-4 flex-1">
             <TransactionList
               transactions={(summary.recent_transactions ?? []).slice(0, 6)}
               emptyTitle="No transactions yet"

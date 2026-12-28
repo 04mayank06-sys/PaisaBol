@@ -12,9 +12,28 @@ const NAV: Array<{
   icon: ReactNode;
 }> = [
   { id: "dashboard", label: "Dashboard", hindi: "डैशबोर्ड", icon: <IconGrid /> },
-  { id: "assistant", label: "AI Assistant", hindi: "वॉइस असिस्टेंट", icon: <IconMic /> },
   { id: "transactions", label: "Transactions", hindi: "लेन-देन", icon: <IconList /> },
-  { id: "budget", label: "Budget", hindi: "बजट", icon: <IconWallet /> },
+  { id: "budget", label: "Budgets", hindi: "बजट", icon: <IconWallet /> },
+  { id: "assistant", label: "AI Assistant", hindi: "वॉइस असिस्टेंट", icon: <IconMic /> },
+];
+
+const NAV_GROUPS = [
+  {
+    title: "OVERVIEW",
+    items: NAV.filter((item) => item.id === "dashboard"),
+  },
+  {
+    title: "MONEY",
+    items: NAV.filter((item) => item.id === "transactions"),
+  },
+  {
+    title: "PLAN",
+    items: NAV.filter((item) => item.id === "budget"),
+  },
+  {
+    title: "ASSISTANT",
+    items: NAV.filter((item) => item.id === "assistant"),
+  },
 ];
 
 export function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
@@ -67,13 +86,31 @@ export function AppShell({
   onRouteChange: (route: RouteKey) => void;
   children: ReactNode;
 }) {
-  const { user, language, setLanguage, updateProfileName, logout, resetDemoData } = useApp();
+  const { user, language, updateProfileName, logout, resetDemoData } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
 
   const displayName = user?.name?.trim() || "Member";
   const firstName = displayName.split(" ")[0] || "Member";
+  const PAGE_INFO: Record<RouteKey, { title: string; subtitle: string }> = {
+  dashboard: {
+    title: "Dashboard",
+    subtitle: "Your complete financial overview",
+  },
+  transactions: {
+    title: "Transactions",
+    subtitle: "Track and manage your money",
+  },
+  budget: {
+    title: "Budgets",
+    subtitle: "Stay on top of your spending",
+  },
+  assistant: {
+    title: "AI Assistant",
+    subtitle: "Your personal finance companion",
+  },
+};
 
   const startEditName = () => {
     setDraftName(displayName);
@@ -97,28 +134,48 @@ export function AppShell({
   <BrandMark />
 </div>
 
-  <nav className="mt-8 flex-1 space-y-2">  <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-200/60">
-  Money
-</p>
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onRouteChange(item.id)}
+  <nav className="mt-10 flex-1 space-y-7">
+  {NAV_GROUPS.map((group) => (
+    <div key={group.title}>
+      <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-200/50">
+        {group.title}
+      </p>
+
+      <div className="space-y-1">
+        {group.items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onRouteChange(item.id)}
+            className={cn(
+              "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200",
+              route === item.id
+                ? "bg-gradient-to-r from-indigo-500/25 to-blue-500/15 text-white shadow-sm ring-1 ring-inset ring-white/10"
+                : "text-blue-100/70 hover:bg-white/10 hover:text-white"
+            )}
+          >
+            <span
               className={cn(
-                "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                "transition-colors",
                 route === item.id
-                  ? "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 ring-1 ring-inset ring-indigo-100"
-                  : "text-white/80 hover:bg-white/10 hover:text-white",
+                  ? "text-cyan-300"
+                  : "text-blue-100/60 group-hover:text-cyan-200"
               )}
             >
-              <span className={cn(route === item.id ? "text-indigo-600" : "text-white/70")}>
-                {item.icon}
-              </span>
-              <span className="flex-1 text-left">{item.label}</span>
-            </button>
-          ))}
-        </nav>
+              {item.icon}
+            </span>
+
+            <span className="flex-1 text-left">{item.label}</span>
+
+            {route === item.id && (
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" />
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  ))}
+</nav>
 
 <div className="space-y-3 border-t border-white/15 pt-4">          
           <DataSourceBadge />
@@ -129,7 +186,7 @@ export function AppShell({
           >
           
           </button>
-          <div className="rounded-xl bg-slate-50 px-3 py-2">
+          <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-3">
             {editingName ? (
               <div className="flex items-center gap-1.5">
                 <input
@@ -154,7 +211,7 @@ export function AppShell({
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-400/20 text-xs font-semibold text-cyan-200">
                   {displayName
                     .split(" ")
                     .map((part) => part[0])
@@ -167,16 +224,16 @@ export function AppShell({
                     type="button"
                     onClick={startEditName}
                     title="Click to edit name"
-                    className="block w-full truncate text-left text-xs font-semibold text-slate-800 hover:text-indigo-600"
+                    className="block w-full truncate text-left text-xs font-semibold text-white hover:text-cyan-200"
                   >
                     {displayName}
                   </button>
-                  <p className="truncate text-[10px] text-slate-400">{user?.email || "Local session"}</p>
+                  <p className="truncate text-[10px] text-blue-100/50">{user?.email || "Local session"}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void logout()}
-                  className="text-[11px] font-medium text-slate-400 transition hover:text-rose-600"
+                  className="text-[11px] font-medium text-blue-100/60 transition hover:text-rose-300"
                 >
                   Exit
                 </button>
@@ -188,24 +245,33 @@ export function AppShell({
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/85 px-4 py-3 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-30 flex min-h-[68px] items-center gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 shadow-sm shadow-slate-900/[0.02] backdrop-blur-xl lg:px-8">
           <div className="lg:hidden">
             <BrandMark size="sm" />
           </div>
           <div className="hidden min-w-0 flex-1 lg:block">
-            <p className="truncate text-sm font-semibold text-slate-800">
-              {language === "hi"
-                ? `नमस्ते, ${firstName} 👋`
-                : language === "hinglish"
-                  ? `Namaste, ${firstName} 👋`
-                  : `Welcome back, ${firstName} 👋`}
-            </p>
-            
-          </div>
+  <div className="flex items-center gap-2">
+    <h1 className="text-base font-bold tracking-tight text-slate-900">
+      {PAGE_INFO[route].title}
+    </h1>
+    <span className="text-slate-300">/</span>
+    <p className="text-xs font-medium text-slate-500">
+      {language === "hi"
+        ? `नमस्ते, ${firstName}`
+        : language === "hinglish"
+          ? `Namaste, ${firstName}`
+          : `Welcome back, ${firstName}`}
+    </p>
+  </div>
+  <p className="mt-0.5 text-[11px] text-slate-400">
+  {PAGE_INFO[route].subtitle}
+</p>
+</div>
+  
           <div className="ml-auto flex items-center gap-2">
-            <div className="lg:hidden">
-              <DataSourceBadge />
-            </div>
+            <div className="hidden sm:block">
+  <DataSourceBadge />
+</div>
             
             <div className="lg:hidden">
               <button
@@ -266,24 +332,41 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white/95 px-2 py-1.5 backdrop-blur lg:hidden">
-        {NAV.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onRouteChange(item.id)}
-            className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition",
-              route === item.id ? "text-indigo-600" : "text-slate-400",
-            )}
-          >
-            <span className={cn("h-5 w-5", route === item.id ? "text-indigo-600" : "text-slate-400")}>
-              {item.icon}
-            </span>
-            <span className="truncate">{item.label.split(" ")[0]}</span>
-          </button>
-        ))}
+            {/* Mobile bottom navigation */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-2 pb-2 pt-2 shadow-[0_-4px_20px_rgba(15,23,42,0.05)] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center justify-around">
+          {NAV.map((item) => {
+            const active = route === item.id;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onRouteChange(item.id)}
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-2 py-2 transition-all duration-200",
+                  active
+                    ? "bg-indigo-50 text-indigo-700"
+                    : "text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+                )}
+              >
+                <span className={cn(active ? "text-indigo-600" : "text-slate-400")}>
+                  {item.icon}
+                </span>
+
+                <span className="truncate text-[10px] font-semibold">
+                  {item.label === "Transactions"
+                    ? "Activity"
+                    : item.label === "Budgets"
+                      ? "Budget"
+                      : item.label === "AI Assistant"
+                        ? "Assistant"
+                        : item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );
