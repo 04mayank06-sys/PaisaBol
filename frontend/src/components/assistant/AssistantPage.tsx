@@ -24,8 +24,7 @@ export function AssistantPage() {
     confirmTransactions,
     discardTransactions,
     clearConversation,
-    suggestions,
-  } = useAssistant(language);
+    } = useAssistant(language);
 
   const recorder = useVoiceRecorder(language);
   const [draft, setDraft] = useState("");
@@ -112,7 +111,7 @@ export function AssistantPage() {
       {/* messages */}
       <div className="flex-1 space-y-4 overflow-y-auto py-4">
         {messages.length === 0 ? (
-          <EmptyChat suggestions={suggestions} onPick={(text) => void submitText(text)} onMic={handleMic} />
+          <EmptyChat onMic={handleMic} />
         ) : (
           messages.map((message) => (
             <MessageBubble
@@ -181,13 +180,7 @@ export function AssistantPage() {
                     void submitText();
                   }
                 }}
-                placeholder={
-                  language === "hi"
-                    ? "अपना खर्च लिखें या पूछें…"
-                    : language === "hinglish"
-                      ? "Kharcha likhiye ya poochhiye…"
-                      : "Type an expense or ask about your money…"
-                }
+                placeholder="Speak or type naturally — record an expense or ask about your money..."
                 className="max-h-32 w-full resize-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-3 text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none"
               />
             </div>
@@ -335,24 +328,18 @@ function RecorderErrorCard({
  * Empty state
  * ------------------------------------------------------------------ */
 
-function EmptyChat({
-  suggestions,
-  onPick,
-  onMic,
-}: {
-  suggestions: string[];
-  onPick: (text: string) => void;
-  onMic: () => void;
-}) {
+function EmptyChat({ onMic }: { onMic: () => void }) {
   return (
     <div className="mx-auto max-w-2xl space-y-5 py-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-2xl text-white shadow-sm shadow-indigo-500/30">
           ₹
         </div>
+
         <h2 className="mt-3 text-lg font-semibold tracking-tight text-slate-900">
           Boliye, kya kharcha hua?
         </h2>
+
         <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-slate-500">
           Tap the mic and talk like you talk to a friend. PaisaBol transcribes your voice,
           understands the intent, extracts every transaction and answers back out loud.
@@ -360,7 +347,7 @@ function EmptyChat({
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           {[
-            { step: "1", label: "Speak or type", hint: "Hindi · English · Hinglish" },
+            { step: "1", label: "Speak or type", hint: "Use your natural language" },
             { step: "2", label: "AI understands", hint: "Saaras v4 → 105B" },
             { step: "3", label: "Confirm & hear", hint: "Bulbul v4 Pro voice" },
           ].map((item) => (
@@ -376,24 +363,6 @@ function EmptyChat({
           <IconMic className="h-5 w-5" />
           Start speaking
         </Button>
-      </div>
-
-      <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-          Try one of these
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {suggestions.map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              onClick={() => onPick(suggestion)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
       </div>
     </div>
   );

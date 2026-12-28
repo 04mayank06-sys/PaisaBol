@@ -154,7 +154,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
               ? "from-rose-500 to-rose-400"
               : usedPercent > 75
                 ? "from-amber-500 to-orange-400"
-                : "from-indigo-500 to-violet-500",
+                : "from-indigo-600 to-cyan-400",
           )}
         />
         <div className="mt-2 flex justify-between text-[11px] text-slate-400">
@@ -251,8 +251,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
             <button
               type="button"
               onClick={() => onNavigate("transactions")}
-              className="text-[11px] font-medium text-indigo-600 hover:underline"
-            >
+              className="text-[11px] font-medium text-indigo-600 hover:text-indigo-500 hover:underline"            >
               View all
             </button>
           </div>
@@ -281,18 +280,35 @@ function StatCard({
   tone: "expense" | "income" | "warning" | "neutral";
 }) {
   const tones: Record<string, string> = {
-    expense: "text-rose-600",
-    income: "text-emerald-600",
-    warning: "text-amber-600",
-    neutral: "text-slate-900",
-  };
+  expense: "text-rose-600",
+  income: "text-emerald-600",
+  warning: "text-orange-600",
+  neutral: "text-indigo-700",
+};
   return (
-    <Card className="p-4">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
-      <p className={cn("mt-1.5 text-xl font-semibold tracking-tight tabular-nums", tones[tone])}>
-        {value}
+  <Card className="group relative overflow-hidden border border-slate-200/70 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <div className="flex items-center justify-between">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        {label}
       </p>
-      {hint ? <p className="mt-1 text-[11px] text-slate-400">{hint}</p> : null}
-    </Card>
-  );
+      <span
+        className={cn(
+          "h-2 w-2 rounded-full",
+          tone === "expense" ? "bg-rose-500" :
+          tone === "income" ? "bg-emerald-500" :
+          tone === "warning" ? "bg-orange-500" :
+          "bg-indigo-500"
+        )}
+      />
+    </div>
+
+    <p className={cn("mt-3 text-2xl font-bold tracking-tight tabular-nums", tones[tone])}>
+      {value}
+    </p>
+
+    {hint ? (
+      <p className="mt-1.5 text-xs text-slate-400">{hint}</p>
+    ) : null}
+  </Card>
+);
 }

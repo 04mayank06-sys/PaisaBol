@@ -19,8 +19,11 @@ load_dotenv(PROJECT_ROOT / ".env")
 API_KEY = os.getenv("SARVAM_API_KEY")
 
 
-def generate_speech(text: str, output_file: str = "response.wav"):
-
+def generate_speech(
+    text: str,
+    output_file: str = "response.wav",
+    language: str = "hi-IN"
+):
     if not API_KEY:
         raise ValueError("SARVAM_API_KEY not found")
 
@@ -32,14 +35,21 @@ def generate_speech(text: str, output_file: str = "response.wav"):
         timeout=90
     )
 
+    language_code = {
+        "english": "en-IN",
+        "en": "en-IN",
+        "hindi": "hi-IN",
+        "hi": "hi-IN",
+        "hinglish": "hi-IN",
+    }.get(language.lower(), language)
+
     response = client.text_to_speech.convert(
         text=text,
-        language_code="en-IN",
+        language_code=language_code,
         model="bulbul:v4-pro",
         speaker="aparna_en_companion"
     )
 
-    # Save generated audio inside audio/output
     output_path = OUTPUT_DIR / Path(output_file).name
 
     save(response, str(output_path))

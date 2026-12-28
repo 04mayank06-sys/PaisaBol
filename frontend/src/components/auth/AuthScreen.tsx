@@ -2,15 +2,14 @@ import { useState } from "react";
 import { useApp } from "@/hooks/useAppStore";
 import { Button, Field, SegmentedControl, TextInput } from "@/components/ui";
 import { BrandMark, DataSourceBadge } from "@/components/layout/AppShell";
-import { LANGUAGES } from "@/lib/format";
-import type { Lang } from "@/types";
+
 
 /**
  * Lightweight session gate. In live mode this posts to the backend auth
  * endpoints; in demo mode any credentials enter the sample workspace.
  */
 export function AuthScreen() {
-  const { login, register, authError, language, setLanguage } = useApp();
+const { login, register, authError } = useApp();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -160,19 +159,8 @@ export function AuthScreen() {
               transactions and a local stand-in for the AI engine.
             </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Preferred language
-                </p>
-                <SegmentedControl<Lang>
-                  size="sm"
-                  value={language}
-                  onChange={setLanguage}
-                  options={LANGUAGES.map((l) => ({ id: l.id, label: l.native }))}
-                />
-              </div>
-              <DataSourceBadge />
+            <div className="flex justify-end pt-1">
+            <DataSourceBadge />
             </div>
           </div>
         </div>

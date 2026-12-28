@@ -20,12 +20,14 @@ try:
     from services.transcription_service import transcribe_audio as sarvam_transcribe_audio
     from services.financial_insights import generate_financial_insight as sarvam_financial_insight
     from services.speech_service import generate_speech as sarvam_generate_speech
+    from services.intent_detection import detect_intent as sarvam_detect_intent
 except ImportError as e:
     print(f"Warning: Could not import ai-engine services: {e}")
     sarvam_extract_expense = None
     sarvam_transcribe_audio = None
     sarvam_financial_insight = None
     sarvam_generate_speech = None
+    sarvam_detect_intent = None
 
 
 def extract_expense(text: str) -> dict:
@@ -61,7 +63,12 @@ def extract_expense(text: str) -> dict:
         "transaction_type": "expense",
         "confidence_score": 0.50,
     }
+def detect_user_intent(text: str) -> dict:
+    """Detect user intent and language using Sarvam 105B."""
+    if not sarvam_detect_intent:
+        raise RuntimeError("Sarvam intent detection service unavailable")
 
+    return sarvam_detect_intent(text)
 
 def transcribe_audio(audio_bytes: bytes) -> str:
     """
@@ -155,7 +162,10 @@ def generate_speech(text: str, language: str = "hi-IN") -> bytes:
 
     # Limit text to 450 chars to fit Bulbul Pro limit
     clean_text = text[:450].replace("*", "").replace("#", "")
-    audio_path = sarvam_generate_speech(text=clean_text)
+    audio_path = sarvam_generate_speech(
+    text=clean_text,
+    language=language
+    )
 
     if audio_path and os.path.exists(audio_path):
         try:

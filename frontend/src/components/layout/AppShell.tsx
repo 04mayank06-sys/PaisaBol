@@ -1,9 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { useApp } from "@/hooks/useAppStore";
-import { LANGUAGES } from "@/lib/format";
-import { Badge, SegmentedControl } from "@/components/ui";
-import type { Lang } from "@/types";
+import { Badge } from "@/components/ui";
 
 export type RouteKey = "dashboard" | "assistant" | "transactions" | "budget";
 
@@ -24,15 +22,14 @@ export function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
     <div className="flex items-center gap-2.5">
       <div
         className={cn(
-          "flex items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white shadow-sm shadow-indigo-500/30",
-          size === "sm" ? "h-8 w-8 text-sm" : "h-10 w-10 text-base",
+        "flex items-center justify-center rounded-xl bg-linear-to-br from-indigo-600 to-blue-500 text-white shadow-sm shadow-teal-900/20",          size === "sm" ? "h-8 w-8 text-sm" : "h-10 w-10 text-base",
         )}
       >
         <span className="font-black tracking-tight">₹</span>
       </div>
       <div className="leading-tight">
-        <p className={cn("font-bold tracking-tight text-slate-900", size === "sm" ? "text-sm" : "text-base")}>
-          Paisa<span className="text-indigo-600">Bol</span>
+        <p className={cn("font-bold tracking-tight text-white", size === "sm" ? "text-sm" : "text-base")}>
+          Paisa<span className="text-cyan-300">Bol</span>
         </p>
         {size === "md" ? (
           <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
@@ -91,11 +88,18 @@ export function AppShell({
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex">
-        <BrandMark />
-        <nav className="mt-8 flex-1 space-y-1">
+<aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-[#172554] px-4 py-5 text-white lg:flex">
+
+  {/* Brand */}
+<div className="px-1">
+  <BrandMark />
+</div>
+
+  <nav className="mt-8 flex-1 space-y-2">  <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-200/60">
+  Money
+</p>
           {NAV.map((item) => (
             <button
               key={item.id}
@@ -105,10 +109,10 @@ export function AppShell({
                 "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                 route === item.id
                   ? "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 ring-1 ring-inset ring-indigo-100"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                  : "text-white/80 hover:bg-white/10 hover:text-white",
               )}
             >
-              <span className={cn(route === item.id ? "text-indigo-600" : "text-slate-400")}>
+              <span className={cn(route === item.id ? "text-indigo-600" : "text-white/70")}>
                 {item.icon}
               </span>
               <span className="flex-1 text-left">{item.label}</span>
@@ -116,19 +120,7 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="space-y-3 border-t border-slate-100 pt-4">
-          <div>
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Speak in
-            </p>
-            <SegmentedControl<Lang>
-              size="sm"
-              className="w-full justify-between"
-              value={language}
-              onChange={setLanguage}
-              options={LANGUAGES.map((l) => ({ id: l.id, label: l.native }))}
-            />
-          </div>
+<div className="space-y-3 border-t border-white/15 pt-4">          
           <DataSourceBadge />
           <button
             type="button"
@@ -214,13 +206,7 @@ export function AppShell({
             <div className="lg:hidden">
               <DataSourceBadge />
             </div>
-            <SegmentedControl<Lang>
-              size="sm"
-              value={language}
-              onChange={setLanguage}
-              options={LANGUAGES.map((l) => ({ id: l.id, label: l.native }))}
-              className="hidden sm:inline-flex"
-            />
+            
             <div className="lg:hidden">
               <button
                 type="button"

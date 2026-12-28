@@ -2,17 +2,20 @@ from services.intent_detection import detect_intent
 
 
 test_messages = [
+    # English
+    "I spent 300 rupees on lunch today.",
 
-    "Aaj maine 300 rupees lunch pe kharch kiye.",
+    # Hindi
+    "आज मैंने दोपहर के खाने पर 300 रुपये खर्च किए।",
 
-    "Maine is month sabse zyada paise kahan kharch kiye?",
+    # Hinglish
+    "Aaj maine lunch pe 300 rupees spend kiye.",
 
+    # Financial question
     "Mere budget mein kitne paise bache hain?",
 
-    "Kal 500 rupees petrol pe kharch kiye.",
-
+    # General conversation
     "Hello PaisaBol!"
-
 ]
 
 
@@ -33,3 +36,6 @@ for message in test_messages:
 
     print("REASON:")
     print(result["reason"])
+
+    print("LANGUAGE:")
+    print(result["language"])

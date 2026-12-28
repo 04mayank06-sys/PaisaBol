@@ -30,7 +30,16 @@ export function DonutChart({
   const radius = size / 2 - 14;
   const circumference = 2 * Math.PI * radius;
   const gradient = useMemo(
-    () => ["#6366f1", "#8b5cf6", "#f59e0b", "#10b981", "#f43f5e", "#0ea5e9", "#14b8a6", "#a855f7"],
+    () => [
+  "#6366F1",
+  "#F97316",
+  "#38BDF8",
+  "#A855F7",
+  "#F43F5E",
+  "#10B981",
+  "#EAB308",
+  "#64748B",
+],
     [],
   );
 
@@ -117,7 +126,7 @@ export function TrendBars({
             <div key={point.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
               <div className="flex h-full w-full items-end justify-center gap-1">
                 <div
-                  className="group relative w-full max-w-[18px] rounded-t-md bg-gradient-to-t from-indigo-500 to-violet-400 transition-all duration-500"
+                  className="group relative w-full max-w-[18px] rounded-t-md bg-gradient-to-t from-rose-500 to-pink-400 transition-all duration-500"
                   style={{ height: expenseHeight }}
                   title={`Spent ${formatCompactINR(point.expense)}`}
                 >
@@ -126,8 +135,7 @@ export function TrendBars({
                   </span>
                 </div>
                 <div
-                  className="group relative w-full max-w-[18px] rounded-t-md bg-gradient-to-t from-emerald-500 to-teal-400 transition-all duration-500"
-                  style={{ height: incomeHeight }}
+className="group relative w-full max-w-[18px] rounded-t-md bg-gradient-to-t from-emerald-600 to-emerald-400 transition-all duration-500"                  style={{ height: incomeHeight }}
                   title={`Income ${formatCompactINR(point.income)}`}
                 >
                   <span className="pointer-events-none absolute -top-5 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-white group-hover:block">

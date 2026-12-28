@@ -1,5 +1,6 @@
 import os
 import json
+from unittest import result
 
 from dotenv import load_dotenv
 from sarvamai import SarvamAI
@@ -70,11 +71,24 @@ RESPONSE FORMAT:
 {{
     "intent": "expense_recording",
     "confidence": 0.98,
-    "reason": "User is reporting a purchase."
+    "reason": "User is reporting a purchase.",
+    "language": "hinglish"
 }}
 
 The intent must be one of the four available intents.
 Confidence must be between 0 and 1.
+
+Language must be exactly one of:
+- english
+- hindi
+- hinglish
+
+Detect the language of the user's actual message.
+- english: Primarily English.
+- hindi: Primarily Hindi.
+- hinglish: Natural mixture of Hindi and English.
+
+Detect language independently for every message.
 """
 
     try:
@@ -124,11 +138,19 @@ Confidence must be between 0 and 1.
         if not 0 <= confidence <= 1:
             raise ValueError("Invalid confidence score")
 
+        allowed_languages = {"english", "hindi", "hinglish"}
+
+        language = str(result.get("language", "")).lower().strip()
+
+        if language not in allowed_languages:
+            raise ValueError("Invalid language returned by Sarvam")
+        print("Detected language:", language)
         return {
-            "intent": result["intent"],
-            "confidence": confidence,
-            "reason": result.get("reason", "")
-        }
+    "intent": result["intent"],
+    "confidence": confidence,
+    "reason": result.get("reason", ""),
+    "language": language
+}
 
     except Exception as e:
 

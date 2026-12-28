@@ -40,7 +40,7 @@ def transcribe_audio(audio_path: str, keyterms=None) -> str:
             response = client.speech_to_text.transcribe(
                 file=audio_file,
                 model="saaras:v4",
-                mode="transcribe",
+                mode="codemix",
                 keyterms=keyterms
             )
 

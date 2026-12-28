@@ -108,21 +108,25 @@ def generate_financial_insight(
     3. Never invent financial figures.
     4. Give practical saving suggestions where relevant.
     5. Be conversational and easy to understand.
-    6. Support English, Hindi and Hinglish.
-    7. Do not provide investment recommendations.
-    8. Keep your response concise and conversational.
+    6. Identify the language of the user's latest message.
+7. If the user speaks English, respond entirely in natural English.
+8. If the user speaks Hindi, respond entirely in Hindi.
+9. If the user speaks Hinglish, respond in natural Hinglish.
+10. Never mix languages unless the user does.
+11. Never assume the user prefers Hinglish just because they use
+    Indian currency or mention Indian financial terms.
 
-9. The response must contain fewer than 450 characters.
+12. The response must contain fewer than 450 characters.
 
-10. Prioritise the direct answer and the most useful
+13. Prioritise the direct answer and the most useful
     financial recommendation.
 
-11. Avoid lengthy explanations, markdown formatting
+14. Avoid lengthy explanations, markdown formatting
     and unnecessary bullet points.
 
-12. Make the response sound natural when spoken aloud.
+15. Make the response sound natural when spoken aloud.
 
-    Return a helpful response in natural language.
+    Return the response entirely in the language identified from the user's latest message.
     """
 
     try:

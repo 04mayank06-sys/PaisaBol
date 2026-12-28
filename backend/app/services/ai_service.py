@@ -12,6 +12,14 @@ def extract_expense(text: str) -> dict:
         return mock_ai.extract_expense(text)
     return sarvam_ai.extract_expense(text)
 
+def detect_user_intent(text: str) -> dict:
+    if settings.MOCK_AI or not sarvam_ai:
+        return {
+            "intent": "unclear",
+            "confidence": 0.0,
+            "reason": "Intent detection unavailable"
+        }
+    return sarvam_ai.detect_user_intent(text)
 
 def transcribe_audio(audio_bytes: bytes) -> str:
     if settings.MOCK_AI or not sarvam_ai:

@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Response
 from sqlalchemy.orm import Session
-
+import base64
 from app.database import get_db
 from app.deps import get_current_user
 from app import models, schemas
@@ -10,6 +10,18 @@ from app.services import ai_service
 from app.routers.analytics import get_monthly_summary
 
 router = APIRouter()
+def _generate_audio_payload(text: str, language: str = "hi-IN") -> dict:
+    try:
+        audio_bytes = ai_service.generate_speech(text, language=language)
+
+        return {
+            "audio_base64": base64.b64encode(audio_bytes).decode("utf-8"),
+            "audio_mime": "audio/wav",
+        }
+
+    except Exception as e:
+        print(f"Warning: TTS generation failed: {e}")
+        return {}
 
 ADD_SPENT_PATTERN = re.compile(
     r"\b(add|spent|spend|paid|log|record|kharch|lagaye|diye)\b",
@@ -52,41 +64,83 @@ async def process_voice_expense(
 
     audio_bytes = await file.read()
     transcript = ai_service.transcribe_audio(audio_bytes)
+    intent_result = ai_service.detect_user_intent(transcript)
+    detected_intent = intent_result["intent"]
+    detected_language = intent_result["language"]
+
+    tts_language = {
+    "english": "en-IN",
+    "hindi": "hi-IN",
+    "hinglish": "hi-IN",
+    }.get(detected_language, "hi-IN")
     extracted = ai_service.extract_expense(transcript)
 
     amount = float(extracted.get("amount") or 0.0)
-    if amount > 0:
+    if detected_intent == "expense_recording" and amount > 0:
+        confirmation_prompts = {
+            "english": (
+                f"Detected ₹{amount:g} for "
+                f"{extracted.get('description') or extracted.get('category')}. "
+                "Please review and confirm before saving."
+            ),
+            "hindi": (
+                f"₹{amount:g} का खर्च "
+                f"{extracted.get('description') or extracted.get('category')} "
+                "के लिए दर्ज किया गया है। सेव करने से पहले कृपया जाँच लें।"
+            ),
+            "hinglish": (
+                f"₹{amount:g} "
+                f"{extracted.get('description') or extracted.get('category')} "
+                "ke liye detect kiye gaye hain. "
+                "Save karne se pehle please review aur confirm karein."
+            ),
+        }
+
+        ai_reply = confirmation_prompts[detected_language]
+
         return {
             "intent": "expense_recording",
             "transcript": transcript,
             "extracted_data": extracted,
-            "ai_response": f"Found ₹{amount:g} for {extracted.get('description') or extracted.get('category')}.",
+            "ai_response": ai_reply,
+            **_generate_audio_payload(ai_reply, tts_language),
         }
 
-    # Voice input looks like a question/advice request rather than a transaction
-    target_month = datetime.now().strftime("%Y-%m")
-    enriched_context = _build_enriched_context(target_month, db, current_user)
-    ai_reply = ai_service.generate_financial_insight(
-        context=enriched_context,
-        user_message=transcript,
-    )
+    elif detected_intent == "financial_question":
+        target_month = datetime.now().strftime("%Y-%m")
+        enriched_context = _build_enriched_context(
+            target_month, db, current_user
+        )
 
-    convo = models.Conversation(
-        user_id=current_user.id,
-        message=transcript,
-        response=ai_reply,
-    )
-    db.add(convo)
-    db.commit()
+        ai_reply = ai_service.generate_financial_insight(
+            context=enriched_context,
+            user_message=transcript,
+        )
 
-    return {
-        "intent": "financial_question",
-        "transcript": transcript,
-        "extracted_data": None,
-        "ai_response": ai_reply,
-        "context_used": enriched_context,
-    }
+        convo = models.Conversation(
+            user_id=current_user.id,
+            message=transcript,
+            response=ai_reply,
+        )
+        db.add(convo)
+        db.commit()
 
+        return {
+            "intent": "financial_question",
+            "transcript": transcript,
+            "extracted_data": None,
+            "ai_response": ai_reply,
+            "context_used": enriched_context,
+            **_generate_audio_payload(ai_reply, tts_language),
+        }
+
+    else:
+        return {
+            "intent": detected_intent,
+            "transcript": transcript,
+            "extracted_data": None,
+            "ai_response": "I couldn't process that request. Please try again.",
+        }
 
 @router.post("/chat", response_model=schemas.AIChatResponse)
 def ai_money_coach_chat(
