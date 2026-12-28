@@ -39,16 +39,18 @@ export function BudgetPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-5 lg:px-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 lg:px-8">
       <div>
-        <h1 className="text-base font-semibold text-slate-900">Monthly budget</h1>
-        <p className="text-xs text-slate-400">
-          Saved through the backend — the AI assistant reads this value when you ask about budget.
-        </p>
-      </div>
+  <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+    Monthly Budget
+  </h1>
+  <p className="mt-1 text-sm text-slate-500">
+    Plan your spending, monitor your savings and stay in control of your money.
+  </p>
+</div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-5">
+        <Card className="border border-slate-200/70 p-6 shadow-sm">
           <Field label="Monthly budget (₹)" error={error} hint="Applies to the current month">
             <TextInput
               type="number"
@@ -71,7 +73,7 @@ export function BudgetPage() {
             </Button>
           </div>
 
-          <div className="mt-5 space-y-3 rounded-xl bg-slate-50 p-3">
+          <div className="mt-6 space-y-4 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
             <Row label="Spent this month" value={formatINR(spent)} tone="expense" />
             <Row
               label={remaining < 0 ? "Over budget" : "Remaining"}
@@ -83,7 +85,7 @@ export function BudgetPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="border border-slate-200/70 p-6 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Budget health</h2>
             <Badge tone={remaining < 0 ? "danger" : used > 75 ? "warning" : "success"}>
@@ -94,20 +96,20 @@ export function BudgetPage() {
             value={used}
             className="mt-4 h-2.5"
             barClassName={cn(
-              "bg-gradient-to-r",
-              remaining < 0
-                ? "from-rose-500 to-rose-400"
-                : used > 75
-                  ? "from-amber-500 to-orange-400"
-                  : "from-indigo-500 to-violet-500",
-            )}
+  "bg-gradient-to-r transition-all duration-700",
+  remaining < 0
+    ? "from-rose-600 to-rose-400"
+    : used > 75
+      ? "from-orange-500 to-amber-400"
+      : "from-indigo-600 to-cyan-400",
+)}
           />
 
-          <div className="mt-4 rounded-xl bg-indigo-50 p-3">
-            <p className="text-xs font-semibold text-indigo-800">
+          <div className="mt-5 overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-cyan-50 p-5">
+            <p className="text-sm font-semibold text-indigo-800">
               Safe to spend per day
             </p>
-            <p className="mt-0.5 text-2xl font-semibold tracking-tight text-indigo-700 tabular-nums">
+            <p className="mt-2 text-3xl font-bold tracking-tight text-indigo-700 tabular-nums">
               {formatINR(dailyAllowance)}
             </p>
             <p className="mt-1 text-[11px] text-indigo-600">

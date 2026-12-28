@@ -90,7 +90,7 @@ function UserBubble({ message }: { message: ChatMessage }) {
           </div>
         ) : null}
 
-        <div className="rounded-2xl rounded-tr-sm bg-gradient-to-br from-indigo-600 to-violet-600 px-3.5 py-2.5 text-sm leading-relaxed text-white shadow-sm shadow-indigo-500/20">
+        <div className="rounded-2xl rounded-tr-sm bg-gradient-to-br from-indigo-700 via-indigo-600 to-blue-500 px-4 py-3 text-sm leading-relaxed text-white shadow-md shadow-indigo-500/15">
           <p className="whitespace-pre-wrap break-words">{message.text}</p>
           {isVoice && player.hasAudio ? (
             <button
@@ -189,7 +189,7 @@ function AssistantBubble({
     <div className="flex gap-2.5">
       <Avatar />
       <div className="min-w-0 max-w-[92%] flex-1 sm:max-w-[85%]">
-        <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm shadow-slate-200/60">
+        <div className="rounded-2xl rounded-tl-sm border border-slate-200/80 bg-white px-4 py-3.5 shadow-sm transition-shadow hover:shadow-md">
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
             {meta ? <Badge tone={meta.tone}>{meta.label}</Badge> : null}
             <span className="text-[10px] text-slate-400">{formatTime(message.createdAt)}</span>
@@ -248,7 +248,7 @@ function AssistantBubble({
                 key={reply}
                 type="button"
                 onClick={() => onSend(reply)}
-                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                className="rounded-full border border-indigo-100 bg-white px-3 py-1.5 text-xs font-medium text-indigo-700 transition-all hover:border-indigo-300 hover:bg-indigo-50 hover:shadow-sm"
               >
                 {reply}
               </button>
@@ -262,7 +262,7 @@ function AssistantBubble({
 
 function Avatar() {
   return (
-    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-xs font-bold text-white shadow-sm shadow-indigo-500/30">
+    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-sm font-bold text-white shadow-md shadow-indigo-500/20">
       ₹
     </div>
   );
@@ -277,9 +277,9 @@ function ProcessingBubble() {
   return (
     <div className="flex gap-2.5">
       <Avatar />
-      <div className="w-full max-w-[92%] rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3.5 py-3 sm:max-w-[85%]">
+      <div className="w-full max-w-[92%] rounded-2xl rounded-tl-sm border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/50 px-4 py-4 shadow-sm sm:max-w-[85%]">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <Spinner size={14} className="text-indigo-500" />
+          <Spinner size={15} className="text-indigo-600" />
           <span className="animate-pulse">{PIPELINE_STEPS[step]}…</span>
         </div>
         <div className="mt-2.5 space-y-2">

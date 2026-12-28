@@ -15,10 +15,10 @@ export function TransactionRow({
   const meta = categoryMeta(transaction.category);
   const income = transaction.type === "income";
   return (
-    <li className="group flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-slate-50">
+    <li className="group flex items-center gap-3 rounded-2xl px-3 py-3.5 transition-all duration-200 hover:bg-indigo-50/50">
       <span
         className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base",
+          "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg shadow-sm",
           meta.chip,
         )}
         aria-hidden
@@ -26,23 +26,25 @@ export function TransactionRow({
         {meta.icon}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-800">{transaction.description}</p>
+        <p className="truncate text-sm font-semibold text-slate-900">
+  {transaction.description}
+</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
           <span className="truncate">{meta.label}</span>
           <span aria-hidden>·</span>
           {showDate ? <span>{relativeDayLabel(transaction.date)}</span> : null}
           {transaction.source === "voice" ? (
-            <span className="rounded bg-indigo-50 px-1 text-[10px] font-medium text-indigo-600">
-              voice
-            </span>
+            <span className="rounded-md border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-600">
+  AI voice
+</span>
           ) : null}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <span
           className={cn(
-            "text-sm font-semibold tabular-nums",
-            income ? "text-emerald-600" : "text-slate-800",
+            "text-sm font-bold tracking-tight tabular-nums",
+income ? "text-emerald-600" : "text-rose-600",
           )}
         >
           {income ? "+" : "−"}
@@ -86,7 +88,7 @@ export function TransactionList({
     );
   }
   return (
-    <ul className="divide-y divide-slate-100">
+    <ul className="divide-y divide-slate-100/80 p-2 sm:p-3">
       {transactions.map((transaction) => (
         <TransactionRow key={transaction.id} transaction={transaction} onDelete={onDelete} />
       ))}

@@ -18,8 +18,10 @@ export function AudioResponse({ data }: { data: AssistantResponse | null | undef
     <div className="mt-2.5">
       <div
         className={cn(
-          "flex items-center gap-2.5 rounded-xl border px-2.5 py-2 transition",
-          player.error ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-slate-50/80",
+          "flex items-center gap-3 rounded-2xl border px-3 py-3 shadow-sm transition-all",
+          player.error
+  ? "border-rose-200 bg-rose-50"
+  : "border-indigo-100 bg-gradient-to-r from-indigo-50/70 to-white",
         )}
       >
         <button
@@ -30,10 +32,10 @@ export function AudioResponse({ data }: { data: AssistantResponse | null | undef
             else void player.play();
           }}
           className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-md shadow-indigo-500/20 transition-all hover:scale-105",
             player.playing
               ? "bg-slate-900"
-              : "bg-gradient-to-br from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500",
+              : "bg-gradient-to-br from-indigo-600 to-blue-500 hover:from-indigo-500 hover:to-cyan-500",
           )}
           aria-label={player.playing ? "Pause voice response" : "Play voice response"}
         >
@@ -76,7 +78,7 @@ export function AudioResponse({ data }: { data: AssistantResponse | null | undef
             }}
           >
             <span
-              className="block h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500"
+              className="block h-full rounded-full bg-gradient-to-r from-indigo-600 to-cyan-400 transition-all duration-150"
               style={{ width: `${Math.max(2, player.progress * 100)}%` }}
             />
           </button>

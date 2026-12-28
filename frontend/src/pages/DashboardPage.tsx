@@ -165,12 +165,12 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* categories */}
-        <Card className="p-5 lg:col-span-2">
+        <Card className="border border-slate-200/70 p-6 shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Where your money goes</h2>
             <Badge tone="neutral">{monthLabelNow}</Badge>
           </div>
-          <div className="mt-4 flex flex-col items-center gap-6 sm:flex-row">
+          <div className="mt-6 flex flex-col items-center gap-8 sm:flex-row sm:gap-10">
             <div className="relative shrink-0">
               <DonutChart
                 data={(summary.category_breakdown ?? []).map((row) => ({
@@ -188,41 +188,54 @@ export function DashboardPage({ onNavigate }: { onNavigate: (route: RouteKey) =>
           </div>
         </Card>
 
-        {/* insights */}
-        <Card className="flex min-w-0 flex-col p-5">
-          <h2 className="text-sm font-semibold text-slate-900">AI insights</h2>
-          <ul className="mt-3 flex-1 space-y-2.5">
-            {insightItems.map((insight) => (
-              <li
-                key={insight.id}
-                className="flex items-start gap-2 text-xs leading-relaxed text-slate-600"
-              >
-                <span
-                  className={cn(
-                    "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
-                    insight.tone === "warning"
-                      ? "bg-amber-500"
-                      : insight.tone === "positive"
-                        ? "bg-emerald-500"
-                        : "bg-indigo-400",
-                  )}
-                />
-                <span className="min-w-0 flex-1 break-words">{insight.text}</span>
-              </li>
-            ))}
-            {!insightItems.length ? (
-              <li className="text-xs text-slate-400">Insights will appear once you log expenses.</li>
-            ) : null}
-          </ul>
-          <Button className="mt-4 w-full" variant="outline" onClick={() => onNavigate("assistant")}>
-            🎤 Ask PaisaBol by voice
-          </Button>
-        </Card>
+        {/* AI Insights */}
+<Card className="relative flex min-w-0 flex-col overflow-hidden border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/40 p-5 shadow-sm">
+  <div className="flex items-center gap-3">
+    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-lg text-white shadow-sm">
+      ✨
+    </div>
+    <div>
+      <h2 className="text-sm font-bold text-slate-900">PaisaBol AI Insights</h2>
+      <p className="text-[11px] text-slate-400">Your financial snapshot</p>
+    </div>
+  </div>
+
+  <ul className="mt-5 flex-1 space-y-3">
+    {insightItems.map((insight) => (
+      <li key={insight.id} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600">
+        <span
+          className={cn(
+            "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+            insight.tone === "warning"
+              ? "bg-orange-500"
+              : insight.tone === "positive"
+                ? "bg-emerald-500"
+                : "bg-indigo-500",
+          )}
+        />
+        <span className="min-w-0 flex-1 break-words">{insight.text}</span>
+      </li>
+    ))}
+
+    {!insightItems.length && (
+      <li className="text-xs text-slate-400">
+        Insights will appear once you log expenses.
+      </li>
+    )}
+  </ul>
+
+  <Button
+    className="mt-5 w-full"
+    onClick={() => onNavigate("assistant")}
+  >
+    🎤 Ask PaisaBol
+  </Button>
+</Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* trend */}
-        <Card className="p-5 lg:col-span-2">
+        <Card className="border border-slate-200/70 p-6 shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">1-month trend</h2>
             <div className="flex items-center gap-3 text-[11px] text-slate-400">

@@ -45,18 +45,20 @@ export function TransactionsPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-5 lg:px-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-base font-semibold text-slate-900">Transactions</h1>
-          <p className="text-xs text-slate-400">
-            Every entry here comes from the backend ledger.
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+  Transactions
+</h1>
+<p className="mt-1 text-sm text-slate-500">
+  Track, manage and review all your income and expenses.
+</p>
         </div>
         <Button onClick={() => setModalOpen(true)}>+ Add manually</Button>
       </div>
 
-      <Card className="p-4">
+      <Card className="border border-slate-200/70 p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="inline-flex overflow-hidden rounded-xl border border-slate-200">
             {filters.map((option) => (
@@ -65,10 +67,10 @@ export function TransactionsPage() {
                 type="button"
                 onClick={() => setFilter(option.id)}
                 className={cn(
-                  "px-3 py-2 text-xs font-medium transition",
-                  filter === option.id
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-500 hover:bg-slate-50",
+                  "rounded-lg px-4 py-2.5 text-xs font-semibold transition-all",
+filter === option.id
+  ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+  : "text-slate-500 hover:bg-indigo-50 hover:text-indigo-700",
                 )}
               >
                 {option.label}
@@ -84,7 +86,7 @@ export function TransactionsPage() {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
           <Badge tone="neutral">{filtered.length} entries</Badge>
           <Badge tone="danger">Expenses {formatINR(totals.expense)}</Badge>
           <Badge tone="success">Income {formatINR(totals.income)}</Badge>

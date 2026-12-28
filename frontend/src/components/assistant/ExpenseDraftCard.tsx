@@ -39,7 +39,7 @@ export function ExpenseDraftCard({
 
   if (alreadySaved) {
     return (
-      <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+      <div className="mt-3 rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs text-white">
             ✓
@@ -86,7 +86,7 @@ export function ExpenseDraftCard({
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
+    <div className="mt-4 overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-white p-4 shadow-sm sm:p-5">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
           Review before saving
@@ -98,7 +98,7 @@ export function ExpenseDraftCard({
         {rows.map((row, index) => {
           const meta = categoryMeta(row.category);
           return (
-            <div key={index} className="rounded-xl border border-slate-200 bg-white p-2.5">
+            <div key={index} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-indigo-200 hover:shadow-md">
               <div className="flex items-start gap-2.5">
                 <span
                   className={cn(
@@ -120,7 +120,7 @@ export function ExpenseDraftCard({
                       onChange={(event) =>
                         update(index, { amount: Number(event.target.value) || 0 })
                       }
-                      className="h-8 w-24 rounded-lg border border-slate-200 px-2 text-sm font-semibold tabular-nums text-slate-900 focus:border-indigo-400 focus:outline-none"
+                      className="h-9 w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold tabular-nums text-slate-900 transition focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
                       aria-label="Amount"
                     />
                     <div className="ml-auto inline-flex overflow-hidden rounded-lg border border-slate-200">
@@ -161,7 +161,7 @@ export function ExpenseDraftCard({
                       value={row.description}
                       onChange={(event) => update(index, { description: event.target.value })}
                       placeholder="Description"
-                      className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-xs text-slate-700 focus:border-indigo-400 focus:outline-none"
+                      className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 transition focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
                       aria-label="Description"
                     />
                   </div>
@@ -185,7 +185,7 @@ export function ExpenseDraftCard({
         })}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-indigo-100 pt-4">
         <div className="mr-auto text-xs">
           {incomeTotal > 0 ? (
             <p className="text-emerald-600">
