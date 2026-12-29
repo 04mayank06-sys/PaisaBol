@@ -1,5 +1,4 @@
 # PaisaBol 💸🎙️
-
 ### Your Voice-Powered Personal Finance Assistant
 
 **Built for the Sarvam Year-End Hackathon**
@@ -14,16 +13,31 @@ Powered by Sarvam AI's speech and language technologies, PaisaBol combines conve
 
 ## ✨ Key Features
 
-- **Voice-Based Interaction** — Record expenses and interact with the assistant through natural speech.
+### AI & Voice Interaction
+- **Voice-Based Interaction** — Record expenses and interact through natural speech.
 - **Speech-to-Text** — Convert voice recordings into text using Sarvam Saaras v4.
-- **Smart Expense Extraction** — Extract transaction details such as amount, category, description, and transaction type.
-- **AI Intent Detection** — Identify whether a user is recording an expense, asking a financial question, or having a general conversation.
-- **Financial Insights** — Generate insights using transaction data, spending patterns, and budget information.
-- **Conversational AI Assistant** — Ask questions and interact naturally in English, Hindi, and Hinglish.
-- **Text-to-Speech Responses** — Generate spoken responses using Sarvam Bulbul v4 Pro.
-- **Transaction Management** — Add, view, and delete income and expense records.
-- **Dashboard & Analytics** — View spending summaries, income, expenses, budget usage, and category breakdowns.
+- **Smart Expense Extraction** — Extract amounts, categories, descriptions and transaction types.
+- **AI Intent Detection** — Identify financial queries, expense entries and general conversations.
+- **Financial Insights** — Generate insights using transaction data and spending patterns.
+- **Conversational AI** — Interact naturally in English, Hindi and Hinglish.
+- **Text-to-Speech** — Generate spoken responses using Sarvam Bulbul v4 Pro.
+
+### Financial Management
+- **Dashboard & Analytics** — View income, expenses, spending summaries and budget usage.
+- **Transaction Management** — Add, view and delete income and expense records.
 - **Budget Management** — Set and update monthly budgets.
+- **Financial Overview** — Understand spending patterns through visualisations.
+
+### Authentication & Account Management
+- **User Registration** — Create an individual PaisaBol account.
+- **Secure Login** — Authenticate using email and password.
+- **JWT Authentication** — Secure API requests using bearer tokens.
+- **Password Hashing** — Store passwords using Argon2 hashing.
+- **Persistent Sessions** — Remain logged in after refreshing the application.
+- **Profile Management** — Update account name and language preference.
+- **Settings Page** — Manage profile information and application preferences.
+- **Logout Confirmation** — Confirm before ending an active session.
+- **User-Specific Data** — Financial records are associated with authenticated users.
 
 ---
 
@@ -31,75 +45,111 @@ Powered by Sarvam AI's speech and language technologies, PaisaBol combines conve
 
 PaisaBol consists of three main components:
 
-1. **Frontend:** Provides the user interface and communicates with the backend.
-2. **Backend:** Handles API requests, database operations, financial calculations, and AI service integration.
-3. **AI Engine:** Provides speech processing, intent detection, expense extraction, financial insights, and response generation.
+1. **Frontend:** React-based user interface and API communication.
+2. **Backend:** Authentication, API requests, database operations, financial calculations and AI integration.
+3. **AI Engine:** Speech processing, intent detection, expense extraction, financial insights and response generation.
 
 ### Application Architecture
 
 ```text
-             USER
-              |
-              v
-     React + Vite Frontend
-              |
-              | HTTP Requests
-              v
-       FastAPI Backend
-              |
-       +------+------+
-       |             |
-       v             v
-   Database       AI Service
-   (SQLite)           |
-                      v
-                 AI Engine
-                      |
-                +-----+------+
-                |            |
-                v            v
-             Sarvam AI   Processing
-             Services     Pipeline
+                  USER
+                    |
+                    v
+            React + Vite Frontend
+                    |
+              HTTP Requests
+                    |
+                    v
+              FastAPI Backend
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+      Database    Auth     AI Service
+      (SQLite)    (JWT)        |
+                               v
+                           AI Engine
+                               |
+                         +-----+-----+
+                         |           |
+                         v           v
+                      Sarvam AI  Processing
+                                Pipeline
+```
+
+### Authentication Flow
+
+```text
+          User
+           |
+           v
+    Registration / Login
+           |
+           v
+      FastAPI Auth API
+           |
+           v
+   Password Verification
+       / Hashing
+           |
+           v
+      JWT Generation
+           |
+           v
+    Token Returned to
+        Frontend
+           |
+           v
+    Token Stored Locally
+           |
+           v
+  Authenticated API Requests
+           |
+           v
+  JWT Verification Backend
+           |
+           v
+   User-Specific Data Access
 ```
 
 ### AI Processing Pipeline
 
 ```text
-          User Voice / Text
-                  |
-                  v
-          Speech-to-Text
-           (Saaras v4)
-                  |
-                  v
-           Intent Detection
-            (Sarvam 105B)
-                  |
-                  v
-          Intent-Based Routing
-                  |
-          +-------+--------+
-          |                |
-          v                v
-    Finance Pipeline   General Conversation
-          |                |
-     +----+-----+          |
-     |          |          |
-     v          v          |
-Expense     Financial     |
-Extraction   Insights     |
-     |          |          |
-     +----------+----------+
-                |
-                v
-         Response Generation
-                |
-                v
-          Text-to-Speech
-          (Bulbul v4 Pro)
-                |
-                v
-          Audio Response
+        User Voice / Text
+               |
+               v
+         Speech-to-Text
+          (Saaras v4)
+               |
+               v
+         Intent Detection
+          (Sarvam 105B)
+               |
+               v
+        Intent-Based Routing
+               |
+       +-------+--------+
+       |                |
+       v                v
+ Finance Pipeline   General Conversation
+       |
+  +----+------+
+  |           |
+  v           v
+Expense    Financial
+Extraction  Insights
+  |           |
+  +-----+-----+
+        |
+        v
+  Response Generation
+        |
+        v
+    Text-to-Speech
+    (Bulbul v4 Pro)
+        |
+        v
+   Audio Response
 ```
 
 ### Sarvam AI Integration
@@ -107,11 +157,11 @@ Extraction   Insights     |
 | Component | Model / Technology | Purpose |
 |---|---|---|
 | Speech-to-Text | Saaras v4 | Converts voice input into text |
-| Intent Detection | Sarvam 105B | Identifies the user's intent |
+| Intent Detection | Sarvam 105B | Identifies user intent |
 | Expense Extraction | Sarvam 105B | Extracts structured financial information |
 | Financial Insights | Sarvam 105B | Generates financial insights |
-| General Conversation | Sarvam 105B | Handles general conversational requests |
-| Text-to-Speech | Bulbul v4 Pro | Converts generated responses into audio |
+| General Conversation | Sarvam 105B | Handles conversational requests |
+| Text-to-Speech | Bulbul v4 Pro | Converts responses into audio |
 
 ---
 
@@ -125,11 +175,12 @@ Extraction   Insights     |
 | Database | SQLite |
 | ORM | SQLAlchemy |
 | Data Validation | Pydantic |
+| Authentication | JWT, PyJWT |
+| Password Security | Argon2, pwdlib |
 | AI Platform | Sarvam AI |
 | Speech Recognition | Saaras v4 |
 | Language Understanding | Sarvam 105B |
 | Speech Generation | Bulbul v4 Pro |
-| Audio Processing | SoundDevice, SciPy, WAV processing |
 | Version Control | Git, GitHub |
 
 ---
@@ -143,7 +194,6 @@ PaisaBol/
 │   ├── audio/
 │   │   ├── input/
 │   │   └── output/
-│   │
 │   ├── scripts/
 │   ├── services/
 │   │   ├── expense_extraction.py
@@ -153,7 +203,6 @@ PaisaBol/
 │   │   ├── intent_detection.py
 │   │   ├── speech_service.py
 │   │   └── transcription_service.py
-│   │
 │   ├── tests/
 │   ├── main.py
 │   └── requirements.txt
@@ -163,14 +212,10 @@ PaisaBol/
 │   │   ├── routers/
 │   │   │   ├── ai.py
 │   │   │   ├── analytics.py
+│   │   │   ├── auth.py
 │   │   │   ├── budgets.py
 │   │   │   └── transactions.py
-│   │   │
 │   │   ├── services/
-│   │   │   ├── ai_service.py
-│   │   │   ├── mock_ai.py
-│   │   │   └── sarvam_ai.py
-│   │   │
 │   │   ├── config.py
 │   │   ├── database.py
 │   │   ├── deps.py
@@ -178,7 +223,6 @@ PaisaBol/
 │   │   ├── models.py
 │   │   ├── schemas.py
 │   │   └── seed.py
-│   │
 │   ├── requirements.txt
 │   └── paisabol.db
 │
@@ -187,9 +231,16 @@ PaisaBol/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── assistant/
+│   │   │   ├── auth/
+│   │   │   └── layout/
 │   │   ├── hooks/
 │   │   ├── lib/
 │   │   ├── pages/
+│   │   │   ├── BudgetPage.tsx
+│   │   │   ├── DashboardPage.tsx
+│   │   │   ├── SettingsPage.tsx
+│   │   │   └── TransactionsPage.tsx
 │   │   ├── services/
 │   │   │   ├── mock/
 │   │   │   ├── api.ts
@@ -197,7 +248,6 @@ PaisaBol/
 │   │   │   └── http.ts
 │   │   ├── types/
 │   │   └── utils/
-│   │
 │   ├── package.json
 │   ├── package-lock.json
 │   └── vite.config.ts
@@ -214,17 +264,15 @@ Follow these instructions to set up PaisaBol on a new machine.
 
 ## 1. Prerequisites
 
-Install the following before starting:
-
 | Requirement | Purpose |
 |---|---|
 | Python 3.10+ | Backend and AI engine |
 | Node.js (LTS) | Frontend |
 | npm | Frontend dependencies |
-| Git | Clone the repository |
+| Git | Repository management |
 | Sarvam AI API Key | Live AI functionality |
 
-You can obtain a Sarvam AI API key through the official [Sarvam AI platform](https://dashboard.sarvam.ai/).
+Obtain a Sarvam AI API key from the [Sarvam AI Dashboard](https://dashboard.sarvam.ai/).
 
 ## 2. Clone the Repository
 
@@ -233,23 +281,23 @@ git clone <YOUR_GITHUB_REPOSITORY_URL>
 cd PaisaBol
 ```
 
-Do not download or copy another developer's virtual environment or `node_modules`. Install dependencies separately on your machine.
+Do not copy another developer's virtual environment or `node_modules`. Install dependencies separately.
 
 ## 3. Configure the Backend
 
-Navigate to the backend directory:
+Navigate to the backend:
 
-```bash
+```powershell
 cd backend
 ```
 
 Create a virtual environment:
 
-```bash
+```powershell
 python -m venv venv
 ```
 
-Activate it on Windows PowerShell:
+Activate it:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
@@ -257,59 +305,91 @@ Activate it on Windows PowerShell:
 
 Install dependencies:
 
-```bash
+```powershell
 pip install -r requirements.txt
 ```
 
-Create a `.env` file inside the `backend` directory:
+### Create the Backend Environment File
+
+Create:
+
+```text
+backend/.env
+```
+
+Add:
 
 ```env
 DATABASE_URL=sqlite:///./paisabol.db
 FRONTEND_URL=http://localhost:5173
+
 SARVAM_API_KEY=your_sarvam_api_key
 MOCK_AI=False
+
 DEMO_USER_EMAIL=demo@paisabol.app
+
+SECRET_KEY=your_generated_secret_key
+ACCESS_TOKEN_EXPIRE_MINUTES=60
 ```
 
-**Environment variable explanations:**
+### Important: Generate the JWT Secret Key
+
+PaisaBol uses a secret key to sign and verify authentication tokens.
+
+Generate a secure key using Python:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Copy the generated value into:
+
+```env
+SECRET_KEY=your_generated_secret_key
+```
+
+**Important security practices:**
+- Generate your own secret key for every environment.
+- Never share your actual secret key.
+- Never commit your `.env` file to GitHub.
+- Do not replace the key with a predictable string.
+- If the secret key changes, previously issued JWT tokens will no longer validate.
+
+### Backend Environment Variables
 
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | Database connection string |
-| `FRONTEND_URL` | Frontend origin permitted by backend CORS |
+| `FRONTEND_URL` | Allowed frontend origin for CORS |
 | `SARVAM_API_KEY` | Sarvam AI authentication key |
 | `MOCK_AI` | Enables or disables mock AI responses |
 | `DEMO_USER_EMAIL` | Demo user configuration |
-
-For live Sarvam AI functionality, provide a valid API key and set `MOCK_AI=False`.
-
-For testing without live AI integration, `MOCK_AI=True` enables the backend's mock AI implementation.
+| `SECRET_KEY` | Secret used for JWT signing and verification |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT token expiration time in minutes |
 
 ## 4. Configure the AI Engine
 
-The AI engine contains the individual AI processing services.
+Open another terminal:
 
-Open a separate terminal:
-
-```bash
-cd PaisaBol/ai-engine
+```powershell
+cd PaisaBol\ai-engine
 ```
 
-Create and activate a virtual environment:
+Create the virtual environment:
 
-```bash
+```powershell
 python -m venv venv
 ```
 
-Windows PowerShell:
+Activate:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-Install the AI engine dependencies:
+Install dependencies:
 
-```bash
+```powershell
 pip install -r requirements.txt
 ```
 
@@ -321,7 +401,7 @@ SARVAM_API_KEY=your_sarvam_api_key
 
 Use the same valid API key configured for the backend.
 
-**Important:** The AI engine is integrated into the FastAPI backend through its service adapter. It is not a separate HTTP server that needs to be started alongside FastAPI.
+**Important:** The AI engine is integrated into the FastAPI backend through its service adapter. It is not a separate HTTP server that needs to be started.
 
 `ai-engine/main.py` is an audio-generation test script, not the application server.
 
@@ -329,52 +409,40 @@ Use the same valid API key configured for the backend.
 
 Open another terminal:
 
-```bash
-cd PaisaBol/frontend
+```powershell
+cd PaisaBol\frontend
 ```
 
 Install dependencies:
 
-```bash
+```powershell
 npm install
 ```
 
-Create a `.env.local` file inside the frontend directory:
+Create:
+
+```text
+frontend/.env.local
+```
+
+Add:
 
 ```env
 VITE_API_BASE_URL=http://127.0.0.1:8000
 VITE_API_TIMEOUT_MS=60000
 ```
 
-### Understanding the Frontend Backend URL
-
 `VITE_API_BASE_URL` tells the frontend where the FastAPI backend is running.
 
-For local development:
+Do not add `/api` at the end. The frontend already appends the required API paths.
 
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000
-```
-
-If the backend is hosted on another server, replace this value with that server's actual API base URL.
-
-For example:
-
-```env
-VITE_API_BASE_URL=https://your-backend-domain.com
-```
-
-Do not add `/api` to the end of the base URL. The frontend already appends the required API paths.
-
-Restart the frontend whenever you change its environment variables.
+Restart the frontend after changing environment variables.
 
 ---
 
 # ▶️ Running the Application
 
-PaisaBol has two application servers: the frontend development server and the FastAPI backend. The AI engine is called through the backend.
-
-Start them in the following order.
+PaisaBol requires two application servers.
 
 ### Terminal 1: Backend
 
@@ -384,7 +452,7 @@ cd PaisaBol\backend
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The backend should be available at:
+Backend:
 
 ```text
 http://127.0.0.1:8000
@@ -403,17 +471,13 @@ cd PaisaBol\frontend
 npm run dev
 ```
 
-Vite normally starts at:
+Open:
 
 ```text
 http://localhost:5173
 ```
 
-Open the frontend in your browser.
-
-### Terminal 3: AI Engine Tests (Optional)
-
-To run the AI engine's intent detection tests:
+### Optional: AI Engine Tests
 
 ```powershell
 cd PaisaBol\ai-engine
@@ -421,205 +485,113 @@ cd PaisaBol\ai-engine
 python -m tests.test_intent
 ```
 
-Run the other available tests using the same module-based approach.
-
 ---
 
-# 🔌 First-Time Setup & Backend Connectivity
+# 🔐 Authentication & Account Management
 
-**This section is particularly important when cloning PaisaBol onto a new machine.**
+PaisaBol uses JWT-based authentication for account access.
 
-A running frontend does not automatically mean the backend is running.
+### Implemented Authentication Features
 
-The frontend can operate in demo mode even when the backend is unavailable. Therefore, always verify the backend connection before assuming that live data is being used.
+| Feature | Implementation |
+|---|---|
+| Registration | POST `/api/auth/register` |
+| Login | POST `/api/auth/login` |
+| Current User | GET `/api/auth/me` |
+| Profile Update | PUT `/api/auth/me` |
+| Logout | POST `/api/auth/logout` |
+| Password Hashing | Argon2 |
+| Authentication Tokens | JWT |
+| Token Verification | Backend dependency |
+| Session Persistence | Frontend token storage |
 
-## Step 1: Verify the Backend
+### How Authentication Works
 
-Open:
+1. A user registers using their name, email and password.
+2. The backend hashes the password using Argon2.
+3. The user is stored in the database.
+4. The backend generates a JWT access token.
+5. The frontend stores the token and sends it with authenticated API requests.
+6. The backend verifies the token before allowing access to protected endpoints.
+7. On logout, the frontend clears the local token and account state.
 
-```text
-http://127.0.0.1:8000/
-```
+### Security Notes
 
-Expected response:
-
-```json
-{
-  "app": "PaisaBol",
-  "status": "running",
-  "docs": "/docs"
-}
-```
-
-## Step 2: Verify Database Connectivity
-
-Open:
-
-```text
-http://127.0.0.1:8000/health
-```
-
-Expected response when the database is connected:
-
-```json
-{
-  "status": "ok",
-  "database": "connected",
-  "mock_ai": false
-}
-```
-
-The `database` field should report `connected`.
-
-The `mock_ai` field indicates whether mock AI processing is enabled.
-
-## Step 3: Verify the Frontend Configuration
-
-Check:
-
-```text
-frontend/.env.local
-```
-
-Make sure it contains the correct backend URL:
-
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000
-```
-
-If this URL is incorrect or empty, the frontend will not connect to the intended backend.
-
-## Step 4: Check the Browser Network Tab
-
-If the frontend is running but live data is not appearing:
-
-1. Open the application.
-2. Press `F12`.
-3. Navigate to the Network tab.
-4. Refresh the page.
-5. Look for requests to the backend.
-6. Check their URLs, HTTP status codes, and responses.
-
-A successful frontend launch alone is not proof of a successful backend connection.
-
----
-
-# 🌐 Backend Deployment & CORS
-
-The backend uses FastAPI's CORS middleware to allow requests from the configured frontend origin.
-
-The current backend configuration permits:
-
-- The origin specified by `FRONTEND_URL`.
-- `http://localhost:3000`.
-
-Since Vite normally runs on port `5173`, the local backend configuration should use:
-
-```env
-FRONTEND_URL=http://localhost:5173
-```
-
-If your frontend is deployed, configure `FRONTEND_URL` with its actual origin.
-
-For example:
-
-```env
-FRONTEND_URL=https://your-frontend-domain.com
-```
-
-The frontend and backend do not have to be hosted on the same machine, but the frontend must point to a reachable backend URL and the backend must allow the frontend origin.
-
-**Remember:**
-
-- The backend must be running or deployed.
-- The frontend API URL must point to the correct backend.
-- CORS must permit the frontend's origin.
-- The database must be accessible to the backend.
-- Sarvam API credentials must be configured for live AI processing.
+- Passwords are stored as hashes, not plain text.
+- Protected endpoints require valid authentication.
+- Financial data endpoints use the authenticated user's ID.
+- Access tokens expire according to `ACCESS_TOKEN_EXPIRE_MINUTES`.
+- Logout clears the client-side session. The current logout endpoint does not maintain a server-side token revocation list.
 
 ---
 
 # 🗄️ Database Configuration
 
-PaisaBol currently uses **SQLite by default**, with SQLAlchemy handling database operations.
+PaisaBol currently uses SQLite by default, with SQLAlchemy handling database operations.
 
-The default configuration is:
+Default configuration:
 
 ```env
 DATABASE_URL=sqlite:///./paisabol.db
 ```
 
-The database file is created relative to the backend's working directory.
-
-When running the backend from the `backend` directory, the default database location is:
+When running the backend from its directory, the database file is located at:
 
 ```text
 backend/paisabol.db
 ```
 
-The backend automatically creates the database tables during application startup.
+The backend automatically creates database tables during application startup.
 
-### Using a Different Database
-
-The backend uses SQLAlchemy, and its database connection is configurable through `DATABASE_URL`.
-
-If you configure another database, make sure its driver is installed and the database server is accessible.
-
-Do not assume that a database hosted by another developer is automatically available on your machine.
+User accounts, transactions, budgets and related financial information are stored through the backend database models.
 
 ---
 
-# ⚙️ Environment Variables
+# ⚙️ Environment Variables & Security
 
-PaisaBol uses separate environment configurations for the frontend and backend.
+PaisaBol uses separate environment configurations.
 
 | File | Location | Purpose |
 |---|---|---|
-| `.env` | `backend/` | Backend and database configuration |
+| `.env` | `backend/` | Backend, authentication and database configuration |
 | `.env.local` | `frontend/` | Frontend API configuration |
-| `.env` | `ai-engine/` | AI engine credentials, where required by its services |
+| `.env` | `ai-engine/` | AI service credentials, where required |
 
-### Important Security Practices
+### Never Commit These Files
 
-- Never commit actual API keys.
-- Never upload `.env` or `.env.local` files containing credentials.
-- Keep `.env.example` files free of real secrets.
-- Each developer should configure their own local environment.
-- Do not share database credentials or private deployment URLs publicly.
+```text
+backend/.env
+frontend/.env.local
+ai-engine/.env
+```
+
+Also avoid committing:
+- Actual API keys.
+- JWT secret keys.
+- Private database credentials.
+- Local database files containing personal information.
+
+Each developer should configure their own environment.
+
+For collaboration, use example files containing placeholder values rather than sharing actual credentials.
 
 ---
 
 # 🧰 Troubleshooting
 
-### 1. Frontend Opens, But Backend Is Not Connected
+### 1. Frontend Opens but Backend Is Not Connected
 
-**Possible causes:**
-- Backend server is not running.
-- Incorrect `VITE_API_BASE_URL`.
-- Backend is hosted at a different address.
-- Network or firewall restrictions.
-
-**Solution:**
-
-Verify the backend at:
+Check whether FastAPI is running:
 
 ```text
 http://127.0.0.1:8000/health
 ```
 
-Then verify the frontend's `.env.local` configuration.
+Verify `VITE_API_BASE_URL` in `frontend/.env.local`.
 
-### 2. CORS Error in Browser
+### 2. CORS Error
 
-**Possible cause:**
-
-The backend does not allow the frontend's current origin.
-
-**Solution:**
-
-Check `FRONTEND_URL` in the backend `.env` file.
-
-For local Vite development:
+Check:
 
 ```env
 FRONTEND_URL=http://localhost:5173
@@ -627,89 +599,56 @@ FRONTEND_URL=http://localhost:5173
 
 Restart the backend after changing the configuration.
 
-### 3. Frontend Automatically Enters Demo Mode
+### 3. Authentication Fails
 
-**Possible cause:**
+Check:
+- Whether the backend is running.
+- Whether `SECRET_KEY` is configured.
+- Whether the JWT token has expired.
+- Whether the account credentials are correct.
+- Whether the frontend is pointing to the correct backend.
 
-The frontend has no configured backend URL or cannot reach the backend.
+### 4. JWT Secret Key Error
 
-The current frontend includes automatic demo fallback behaviour for certain connection and API errors.
+Generate a new key:
 
-**Solution:**
-
-1. Check `VITE_API_BASE_URL`.
-2. Verify that FastAPI is running.
-3. Check `/health`.
-4. Inspect browser Network requests.
-5. Confirm that the frontend is not silently using mock data.
-
-### 4. Database Connection Error
-
-**Possible causes:**
-- Incorrect `DATABASE_URL`.
-- Database file or directory permissions.
-- Missing database driver.
-- Database server unavailable when using an external database.
-
-**Solution:**
-
-Check the backend `.env` and visit:
-
-```text
-http://127.0.0.1:8000/health
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
+
+Add it to `backend/.env`.
+
+Remember that changing the secret invalidates previously generated tokens.
 
 ### 5. Sarvam AI API Errors
 
-**Possible causes:**
-- Missing API key.
-- Invalid API key.
-- API usage or credit limitations.
-- Incorrect AI service configuration.
-
-**Solution:**
-
-Verify `SARVAM_API_KEY` and ensure:
+Verify:
 
 ```env
+SARVAM_API_KEY=your_sarvam_api_key
 MOCK_AI=False
 ```
 
-For mock testing, use:
+For mock AI testing:
 
 ```env
 MOCK_AI=True
 ```
 
-### 6. Python Module Import Errors
+### 6. Python Import Errors
 
-**Possible cause:**
+Activate the correct virtual environment and install the appropriate requirements.
 
-The wrong virtual environment is active or dependencies have not been installed.
+### 7. Frontend Build Errors
 
-**Solution:**
+From the frontend directory:
 
-Activate the appropriate virtual environment and install the corresponding requirements.
+```powershell
+npm install
+npm run build
+```
 
-Do not reuse the virtual environment from another developer's machine.
-
----
-
-# 👨‍💻 AI Engine Development
-
-The AI engine is responsible for the core conversational and voice-processing capabilities of PaisaBol.
-
-### Implemented Components
-
-- Speech-to-text using Saaras v4.
-- Intent detection using Sarvam 105B.
-- Expense extraction from natural-language inputs.
-- Financial insight generation.
-- General conversation handling.
-- Text-to-speech using Bulbul v4 Pro.
-- Unified processing pipeline connecting the AI services.
-
-The backend communicates with these components through an adapter layer, allowing AI processing to be integrated into the main application.
+Check the VS Code Problems panel for TypeScript errors.
 
 ---
 
@@ -720,6 +659,17 @@ The backend communicates with these components through an adapter layer, allowin
 | React/Vite Frontend | Implemented |
 | FastAPI Backend | Implemented |
 | SQLite Database Integration | Implemented |
+| User Registration | Implemented |
+| User Login | Implemented |
+| JWT Authentication | Implemented |
+| Argon2 Password Hashing | Implemented |
+| Persistent Login Sessions | Implemented |
+| Logout Functionality | Implemented |
+| User-Specific Financial Data | Implemented |
+| Profile Management | Implemented |
+| Settings Page | Implemented |
+| Language Preferences | Implemented (frontend preference storage) |
+| Logout Confirmation | Implemented |
 | Speech-to-Text | Implemented and tested |
 | Intent Detection | Implemented and tested |
 | Expense Extraction | Implemented |
@@ -727,12 +677,9 @@ The backend communicates with these components through an adapter layer, allowin
 | General Conversation | Implemented and tested |
 | Text-to-Speech | Implemented and tested |
 | AI Voice-Processing Pipeline | Implemented and tested |
-| Frontend–Backend API Integration | Implemented |
 | Dashboard & Transaction Management | Implemented |
 | Budget Management | Implemented |
-| Authentication | Not yet implemented in backend |
-
-*Note: The frontend currently includes demo-mode fallbacks. Authentication endpoints referenced by the frontend are not yet implemented in the current backend.*
+| Frontend–Backend Integration | Implemented |
 
 ---
 
@@ -747,8 +694,6 @@ The backend communicates with these components through an adapter layer, allowin
 | AI Platform | Sarvam AI |
 | Development Type | Collaborative Team Project |
 
----
-
 ## 👥 Team Members
 
 | Name | Role & Contribution |
@@ -756,6 +701,8 @@ The backend communicates with these components through an adapter layer, allowin
 | **Mayank Srivastava** | AI Development & Integration |
 | **Garv Rajput** | Frontend Development & Database |
 | **Sarthak Vats** | Backend Development & Integration |
+
+---
 
 # 🎯 Our Vision
 
