@@ -18,6 +18,28 @@ class UserResponse(UserBase):
     class Config:
         from_attributes = True
 
+# ---------------- AUTHENTICATION SCHEMAS ----------------
+
+class UserRegister(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+    preferred_language: str = "hi-IN"
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+class ProfileUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    preferred_language: str = Field(default="hi-IN", max_length=10)
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse        
+
 
 # ---------------- TRANSACTION SCHEMAS ----------------
 class TransactionCreate(BaseModel):

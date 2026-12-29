@@ -10,7 +10,7 @@ import {
 } from "react";
 import { api } from "@/services/api";
 import { LIVE_BACKEND_CONFIGURED, STORAGE_KEYS } from "@/services/config";
-import type {
+import { tokenStore } from "@/services/http";import type {
   AuthUser,
   DashboardSummary,
   DataSource,
@@ -54,7 +54,7 @@ interface AppState {
 
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
-  updateProfileName: (name: string) => void;
+  updateProfile: (name: string, preferredLanguage: string) => Promise<boolean>;
   logout: () => Promise<void>;
   resetDemoData: () => void;
 }
@@ -79,10 +79,9 @@ function writeJSON(key: string, value: unknown) {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => readJSON<AuthUser>(STORAGE_KEYS.user));
-  const [authStatus, setAuthStatus] = useState<AppState["authStatus"]>(() =>
-    readJSON<AuthUser>(STORAGE_KEYS.user) ? "signed-in" : "loading",
-  );
+  const [user, setUser] = useState<AuthUser | null>(null);
+const [authStatus, setAuthStatus] =
+  useState<AppState["authStatus"]>("loading");
   const [authError, setAuthError] = useState<string | null>(null);
   const [language, setLanguageState] = useState<Lang>(
     () => (readJSON<Lang>(STORAGE_KEYS.lang) ?? "hinglish") as Lang,
@@ -236,91 +235,131 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /* ---------------- auth ---------------- */
   const login = useCallback(
-    async (email: string, password: string) => {
-      setAuthError(null);
-      try {
-        const { user: authenticated, token } = await api.auth.login(email, password);
-        if (token) {
-          try {
-            localStorage.setItem(STORAGE_KEYS.token, token);
-          } catch {
-            /* ignore */
-          }
-        }
-        setUser(authenticated);
-        writeJSON(STORAGE_KEYS.user, authenticated);
-        setAuthStatus("signed-in");
-        await refreshFinance({ silent: true });
-        return true;
-      } catch (error) {
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : "Could not sign you in. Please check your details.";
-        setAuthError(message);
-        return false;
+  async (email: string, password: string) => {
+    setAuthError(null);
+
+    try {
+      const { user: authenticated, token } =
+        await api.auth.login(email, password);
+
+      if (!token) {
+        throw new Error("Authentication token was not returned.");
       }
-    },
-    [refreshFinance],
-  );
+
+      tokenStore.set(token);
+
+      setUser(authenticated);
+      writeJSON(STORAGE_KEYS.user, authenticated);
+      setAuthStatus("signed-in");
+
+      await refreshFinance({ silent: true });
+
+      return true;
+    } catch (error) {
+      tokenStore.clear();
+      setUser(null);
+      setAuthStatus("signed-out");
+
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : "Could not sign you in. Please check your details."
+      );
+
+      return false;
+    }
+  },
+  [refreshFinance],
+);
 
   const register = useCallback(
-    async (name: string, email: string, password: string) => {
-      setAuthError(null);
-      try {
-        const { user: created } = await api.auth.register(name, email, password);
-        setUser(created);
-        writeJSON(STORAGE_KEYS.user, created);
-        setAuthStatus("signed-in");
-        await refreshFinance({ silent: true });
-        return true;
-      } catch (error) {
-        setAuthError(
-          error instanceof Error && error.message
-            ? error.message
-            : "Could not create your account. Please try again.",
-        );
-        return false;
-      }
-    },
-    [refreshFinance],
-  );
+  async (name: string, email: string, password: string) => {
+    setAuthError(null);
 
-  const updateProfileName = useCallback(
-    (name: string) => {
-      const cleaned = name.trim();
-      if (!cleaned) return;
-      setUser((prev) => {
-        const updated: AuthUser = {
-          id: prev?.id ?? "user",
-          name: cleaned,
-          email: prev?.email ?? "",
-        };
-        writeJSON(STORAGE_KEYS.user, updated);
-        return updated;
+    try {
+      const { user: created, token } =
+        await api.auth.register(name, email, password);
+
+      if (!token) {
+        throw new Error("Authentication token was not returned.");
+      }
+
+      tokenStore.set(token);
+
+      setUser(created);
+      writeJSON(STORAGE_KEYS.user, created);
+      setAuthStatus("signed-in");
+
+      await refreshFinance({ silent: true });
+
+      return true;
+    } catch (error) {
+      tokenStore.clear();
+      setUser(null);
+      setAuthStatus("signed-out");
+
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : "Could not create your account. Please try again."
+      );
+
+      return false;
+    }
+  },
+  [refreshFinance],
+);
+
+  const updateProfile = useCallback(
+  async (name: string, preferredLanguage: string) => {
+    if (!name.trim()) return false;
+
+    try {
+      const updatedUser = await api.auth.updateProfile(
+        name.trim(),
+        preferredLanguage
+      );
+
+      setUser(updatedUser);
+      writeJSON(STORAGE_KEYS.user, updatedUser);
+
+      notify({
+        tone: "success",
+        title: "Profile updated",
+        message: "Your account details have been saved.",
       });
-      notify({ tone: "success", title: "Profile updated", message: `Now signed in as ${cleaned}.` });
-    },
-    [notify],
-  );
+
+      return true;
+    } catch (error) {
+      notify({
+        tone: "error",
+        title: "Update failed",
+        message: error instanceof Error ? error.message : "Please try again.",
+      });
+
+      return false;
+    }
+  },
+  [notify],
+);
 
   const logout = useCallback(async () => {
-    try {
+  try {
+    if (tokenStore.get()) {
       await api.auth.logout();
-    } catch {
-      /* session cleared locally regardless */
     }
-    try {
-      localStorage.removeItem(STORAGE_KEYS.token);
-      localStorage.removeItem(STORAGE_KEYS.user);
-    } catch {
-      /* ignore */
-    }
-    setUser(null);
-    setSummary(null);
-    setTransactions([]);
-    setAuthStatus("signed-out");
-  }, []);
+  } catch {
+    // Clear the local session even if the backend is unavailable.
+  }
+
+  tokenStore.clear();
+
+  setUser(null);
+  setSummary(null);
+  setTransactions([]);
+  setMonthlyBudget(0);
+  setAuthStatus("signed-out");
+}, []);
 
   const resetDemoData = useCallback(() => {
     api.resetDemoData();
@@ -329,22 +368,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [notify, refreshFinance]);
 
   /* ---------------- boot ---------------- */
-  useEffect(() => {
-    if (bootedRef.current) return;
-    bootedRef.current = true;
-    (async () => {
-      const mode = await api.probeBackend();
-      setDataSource(mode);
-      const savedUser = readJSON<AuthUser>(STORAGE_KEYS.user);
-      if (savedUser?.name) {
-        setUser(savedUser);
-        setAuthStatus("signed-in");
-        await refreshFinance({ silent: true });
-      } else {
-        setAuthStatus("signed-out");
-      }
-    })();
-  }, [refreshFinance]);
+
+useEffect(() => {
+  if (bootedRef.current) return;
+
+  bootedRef.current = true;
+
+  (async () => {
+    const mode = await api.probeBackend();
+    setDataSource(mode);
+
+    const savedToken = tokenStore.get();
+
+    if (!savedToken || !LIVE_BACKEND_CONFIGURED) {
+      tokenStore.clear();
+      setUser(null);
+      setAuthStatus("signed-out");
+      setFinanceLoading(false);
+      return;
+    }
+
+    try {
+      const authenticatedUser = await api.auth.me();
+
+      setUser(authenticatedUser);
+      writeJSON(STORAGE_KEYS.user, authenticatedUser);
+      setAuthStatus("signed-in");
+
+      await refreshFinance({ silent: true });
+    } catch {
+      tokenStore.clear();
+
+      setUser(null);
+      setAuthStatus("signed-out");
+      setSummary(null);
+      setTransactions([]);
+      setMonthlyBudget(0);
+      setFinanceLoading(false);
+    }
+  })();
+}, [refreshFinance]);
 
   useEffect(() => api.onDataSourceChange(setDataSource), []);
 
@@ -372,7 +435,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dismissToast,
       login,
       register,
-      updateProfileName,
+      updateProfile,
       logout,
       resetDemoData,
     }),
@@ -398,7 +461,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dismissToast,
       login,
       register,
-      updateProfileName,
+      updateProfile,
       logout,
       resetDemoData,
     ],

@@ -1,5 +1,11 @@
 import { ENDPOINTS, LIVE_BACKEND_CONFIGURED } from "@/services/config";
-import { ApiError, httpDelete, httpGet, httpPost, httpRequest } from "@/services/http";
+import {
+  ApiError,
+  httpDelete,
+  httpGet,
+  httpPost,
+  httpRequest,
+} from "@/services/http";
 import {
   computeSummary,
   loadDemoState,
@@ -9,7 +15,7 @@ import {
   type DemoState,
 } from "@/services/mock/mockData";
 import { mockProcessAudio, mockProcessText } from "@/services/mock/mockEngine";
-import { normalizeCategory, monthLabel } from "@/lib/format";
+import { normalizeCategory } from "@/lib/format";
 import type {
   AssistantResponse,
   AuthUser,
@@ -61,15 +67,7 @@ function currentLocalMonth(): string {
   return todayLocalISO().slice(0, 7);
 }
 
-function formatShortDay(isoDate: string): string {
-  const parts = isoDate.slice(0, 10).split("-");
-  if (parts.length !== 3) return isoDate;
-  const year = Number(parts[0]);
-  const monthIdx = Number(parts[1]) - 1;
-  const day = Number(parts[2]);
-  const d = new Date(year, monthIdx, day);
-  return d.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
-}
+
 
 /* ------------------------------------------------------------------ *
  * Demo state handle
@@ -303,78 +301,103 @@ export function normalizeAssistantResponse(raw: unknown): AssistantResponse {
  * ------------------------------------------------------------------ */
 
 interface LoginPayload {
-  access_token?: string;
-  token?: string;
-  user?: Record<string, unknown>;
-  data?: Record<string, unknown>;
+  access_token: string;
+  token_type: string;
+  user: Record<string, unknown>;
 }
 
 function normalizeUser(raw: unknown): AuthUser {
   const record = asRecord(raw) ?? {};
-  const nested = asRecord(record.user) ?? record;
+
   return {
-    id: pickString(nested, ["id", "user_id", "_id"]) ?? "user",
-    name: pickString(nested, ["name", "full_name", "username"]) ?? "PaisaBol user",
-    email: pickString(nested, ["email", "email_id"]) ?? "",
+    id: pickString(record, ["id", "user_id", "_id"]) ?? "",
+    name: pickString(record, ["name", "full_name", "username"]) ?? "",
+    email: pickString(record, ["email", "email_id"]) ?? "",
+  };
+}
+
+function requireLiveBackend() {
+  if (!LIVE_BACKEND_CONFIGURED) {
+    throw new Error(
+      "Authentication requires a configured PaisaBol backend."
+    );
+  }
+}
+
+function normalizeAuthResponse(payload: LoginPayload) {
+  if (!payload.access_token || !payload.user) {
+    throw new Error("The server returned an invalid authentication response.");
+  }
+
+  const user = normalizeUser(payload.user);
+
+  if (!user.id || !user.email) {
+    throw new Error("The server returned incomplete user information.");
+  }
+
+  return {
+    user,
+    token: payload.access_token,
   };
 }
 
 export const authApi = {
-  async login(email: string, password: string): Promise<{ user: AuthUser; token?: string }> {
-    const runDemo = async () => {
-      await sleep(600);
-      const user = { ...demo().user, email: email || demo().user.email };
-      mutateDemo((state) => {
-        state.user = user;
-      });
-      return { user, token: "demo-token" };
-    };
-    return withFallback(
-      async () => {
-        const payload = await httpPost<LoginPayload>(ENDPOINTS.login, { email, password });
-        const token = payload.access_token ?? payload.token;
-        const user = normalizeUser(payload.user ?? payload.data?.user ?? payload);
-        return { user, token };
-      },
-      runDemo,
+  async login(
+    email: string,
+    password: string
+  ): Promise<{ user: AuthUser; token: string }> {
+    requireLiveBackend();
+
+    const payload = await httpPost<LoginPayload>(
+      ENDPOINTS.login,
+      { email, password }
     );
+
+    return normalizeAuthResponse(payload);
   },
 
-  async register(name: string, email: string, password: string): Promise<{ user: AuthUser }> {
-    const runDemo = async () => {
-      await sleep(700);
-      const user: AuthUser = { id: "demo-user", name: name || "PaisaBol user", email };
-      mutateDemo((state) => {
-        state.user = user;
-      });
-      return { user };
-    };
-    return withFallback(
-      async () => {
-        const payload = await httpPost<LoginPayload>(ENDPOINTS.register, { name, email, password });
-        return { user: normalizeUser(payload.user ?? payload.data?.user ?? payload) };
-      },
-      runDemo,
+  async register(
+    name: string,
+    email: string,
+    password: string
+  ): Promise<{ user: AuthUser; token: string }> {
+    requireLiveBackend();
+
+    const payload = await httpPost<LoginPayload>(
+      ENDPOINTS.register,
+      { name, email, password }
     );
+
+    return normalizeAuthResponse(payload);
   },
 
   async me(): Promise<AuthUser> {
-    const runDemo = async () => demo().user;
-    return withFallback(async () => normalizeUser(await httpGet<unknown>(ENDPOINTS.me)), runDemo);
-  },
+    requireLiveBackend();
 
-  async logout(): Promise<void> {
-    const runDemo = async () => undefined;
-    return withFallback(
-      async () => {
-        await httpPost<unknown>(ENDPOINTS.logout, {});
-        return undefined;
-      },
-      runDemo,
+    return normalizeUser(
+      await httpGet<unknown>(ENDPOINTS.me)
     );
   },
-};
 
+  async updateProfile(
+  name: string,
+  preferred_language: string
+): Promise<AuthUser> {
+  requireLiveBackend();
+
+  const payload = await httpRequest<unknown>(ENDPOINTS.me, {
+    method: "PUT",
+    body: { name, preferred_language },
+  });
+
+  return normalizeUser(payload);
+},
+  async logout(): Promise<void> {
+    requireLiveBackend();
+
+    await httpPost<unknown>(ENDPOINTS.logout, {});
+  },
+};
 /* ------------------------------------------------------------------ *
  * Assistant – voice + text
  * ------------------------------------------------------------------ */

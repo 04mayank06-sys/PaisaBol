@@ -3,8 +3,12 @@ import { cn } from "@/utils/cn";
 import { useApp } from "@/hooks/useAppStore";
 import { Badge } from "@/components/ui";
 
-export type RouteKey = "dashboard" | "assistant" | "transactions" | "budget";
-
+export type RouteKey =
+  | "dashboard"
+  | "assistant"
+  | "transactions"
+  | "budget"
+  | "settings";
 const NAV: Array<{
   id: RouteKey;
   label: string;
@@ -15,6 +19,12 @@ const NAV: Array<{
   { id: "transactions", label: "Transactions", hindi: "लेन-देन", icon: <IconList /> },
   { id: "budget", label: "Budgets", hindi: "बजट", icon: <IconWallet /> },
   { id: "assistant", label: "AI Assistant", hindi: "वॉइस असिस्टेंट", icon: <IconMic /> },
+  {
+  id: "settings",
+  label: "Settings",
+  hindi: "Settings",
+  icon: <IconSettings />,
+},
 ];
 
 const NAV_GROUPS = [
@@ -34,6 +44,10 @@ const NAV_GROUPS = [
     title: "ASSISTANT",
     items: NAV.filter((item) => item.id === "assistant"),
   },
+  {
+  title: "ACCOUNT",
+  items: NAV.filter((item) => item.id === "settings"),
+},
 ];
 
 export function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
@@ -86,10 +100,10 @@ export function AppShell({
   onRouteChange: (route: RouteKey) => void;
   children: ReactNode;
 }) {
-  const { user, language, updateProfileName, logout, resetDemoData } = useApp();
+const { user, language, logout } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [editingName, setEditingName] = useState(false);
-  const [draftName, setDraftName] = useState("");
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
 
   const displayName = user?.name?.trim() || "Member";
   const firstName = displayName.split(" ")[0] || "Member";
@@ -110,19 +124,13 @@ export function AppShell({
     title: "AI Assistant",
     subtitle: "Your personal finance companion",
   },
+  settings: {
+  title: "Settings",
+  subtitle: "Manage your account and preferences",
+},
 };
 
-  const startEditName = () => {
-    setDraftName(displayName);
-    setEditingName(true);
-  };
-
-  const saveName = () => {
-    if (draftName.trim()) {
-      updateProfileName(draftName.trim());
-    }
-    setEditingName(false);
-  };
+ 
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -150,7 +158,7 @@ export function AppShell({
             className={cn(
               "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200",
               route === item.id
-                ? "bg-gradient-to-r from-indigo-500/25 to-blue-500/15 text-white shadow-sm ring-1 ring-inset ring-white/10"
+                ? "bg-linear-to-r from-indigo-500/25 to-blue-500/15 text-white shadow-sm ring-1 ring-inset ring-white/10"
                 : "text-blue-100/70 hover:bg-white/10 hover:text-white"
             )}
           >
@@ -179,73 +187,70 @@ export function AppShell({
 
 <div className="space-y-3 border-t border-white/15 pt-4">          
           <DataSourceBadge />
-          <button
-            type="button"
-            onClick={resetDemoData}
-            className="w-full rounded-lg px-2 py-1 text-left text-[11px] text-slate-400 transition hover:bg-slate-50 hover:text-slate-600"
-          >
           
-          </button>
           <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-3">
-            {editingName ? (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") saveName();
-                    if (e.key === "Escape") setEditingName(false);
-                  }}
-                  placeholder="Your name"
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={saveName}
-                  className="rounded-lg bg-indigo-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-indigo-700"
-                >
-                  Save
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-400/20 text-xs font-semibold text-cyan-200">
-                  {displayName
-                    .split(" ")
-                    .map((part) => part[0])
-                    .slice(0, 2)
-                    .join("")
-                    .toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={startEditName}
-                    title="Click to edit name"
-                    className="block w-full truncate text-left text-xs font-semibold text-white hover:text-cyan-200"
-                  >
-                    {displayName}
-                  </button>
-                  <p className="truncate text-[10px] text-blue-100/50">{user?.email || "Local session"}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="text-[11px] font-medium text-blue-100/60 transition hover:text-rose-300"
-                >
-                  Exit
-                </button>
-              </div>
-            )}
-          </div>
+  <div className="flex items-center gap-2">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-400/20 text-xs font-semibold text-cyan-200">
+      {displayName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+    </div>
+
+    <div className="min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={() => onRouteChange("settings")}
+        className="block w-full truncate text-left text-xs font-semibold text-white hover:text-cyan-200"
+      >
+        {displayName}
+      </button>
+      <p className="truncate text-[10px] text-blue-100/50">{user?.email}</p>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => setShowLogoutConfirm(true)}
+      className="text-[11px] font-medium text-blue-100/60 hover:text-rose-300"
+    >
+      Exit
+    </button>
+  </div>
+</div>
         </div>
       </aside>
+{showLogoutConfirm && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
+      <h2 className="text-lg font-semibold text-white">Sign out?</h2>
 
+      <p className="mt-2 text-sm text-slate-400">
+        Are you sure you want to sign out of your PaisaBol account?
+      </p>
+
+      <div className="mt-6 flex justify-end gap-3">
+        <button
+          type="button"
+          onClick={() => setShowLogoutConfirm(false)}
+          className="rounded-lg border border-white/10 px-4 py-2 text-sm text-white hover:bg-white/10"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowLogoutConfirm(false);
+            void logout();
+          }}
+          className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600"
+        >
+          Sign out
+        </button>
+      </div>
+    </div>
+  </div>
+)}
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-[68px] items-center gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 shadow-sm shadow-slate-900/[0.02] backdrop-blur-xl lg:px-8">
+        <header className="sticky top-0 z-30 flex min-h-[68px] items-center gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 shadow-sm shadow-slate-900/2 backdrop-blur-xl lg:px-8">
           <div className="lg:hidden">
             <BrandMark size="sm" />
           </div>
@@ -288,40 +293,35 @@ export function AppShell({
         </header>
 
         {menuOpen ? (
-          <div className="mx-4 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:hidden">
-            <p className="truncate text-xs font-semibold text-slate-800">{displayName}</p>
-            <p className="truncate text-[11px] text-slate-400">{user?.email || "Local session"}</p>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  startEditName();
-                }}
-                className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-600"
-              >
-                Edit name
-              </button>
-              <button
-                type="button"
-                onClick={resetDemoData}
-                className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600"
-              >
-                Reset data
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  void logout();
-                }}
-                className="rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-600"
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        ) : null}
+  <div className="mx-4 mt-2 rounded-xl border border-white/10 bg-slate-900 p-4 lg:hidden">
+    <p className="font-medium text-white">{displayName}</p>
+    <p className="text-sm text-slate-400">{user?.email}</p>
+
+    <div className="mt-3 flex gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          setMenuOpen(false);
+          onRouteChange("settings");
+        }}
+        className="rounded-lg bg-white/10 px-3 py-2 text-sm text-white"
+      >
+        Settings
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          setMenuOpen(false);
+          setShowLogoutConfirm(true);
+        }}
+        className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300"
+      >
+        Sign out
+      </button>
+    </div>
+  </div>
+) : null}
 
         <main className={cn("flex-1", route === "assistant" ? "" : "pb-24 lg:pb-10")}>
           {children}
@@ -415,8 +415,33 @@ export function IconWallet({ className }: { className?: string }) {
 
 export function IconSend({ className }: { className?: string }) {
   return (
-    <svg className={cn("h-4 w-4", className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      className={cn("h-4 w-4", className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M4 12l16-8-6 16-3-6-7-2z" />
+    </svg>
+  );
+}
+
+function IconSettings() {
+  return (
+    <svg
+      className="h-5 w-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.8 1.8-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V22h-2.55v-.1a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.8-1.8.06-.06A1.7 1.7 0 0 0 8.1 17a1.7 1.7 0 0 0-1.56-1.03H6v-2.55h.54A1.7 1.7 0 0 0 8.1 12a1.7 1.7 0 0 0-.34-1.88L7.7 10.06l1.8-1.8.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.03-1.56V7h2.55v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.8 1.8-.06.06A1.7 1.7 0 0 0 19.4 12c.26.62.87 1.03 1.56 1.03h.54v2.55h-.54A1.7 1.7 0 0 0 19.4 15Z" />
     </svg>
   );
 }

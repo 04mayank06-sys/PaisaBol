@@ -38,11 +38,11 @@ export const STORAGE_KEYS = {
 };
 
 export const ENDPOINTS = {
-  // --- auth (not present in current backend OpenAPI) ---
-  login: "/api/v1/auth/login",
-  register: "/api/v1/auth/register",
-  me: "/api/v1/auth/me",
-  logout: "/api/v1/auth/logout",
+// --- auth ---
+login: "/api/auth/login",
+register: "/api/auth/register",
+me: "/api/auth/me",
+logout: "/api/auth/logout",
   // --- assistant (AI engine bridge) ---
   assistantVoice: "/api/ai/voice-expense",
   assistantText: "/api/ai/chat",

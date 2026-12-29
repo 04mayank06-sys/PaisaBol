@@ -5,7 +5,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import engine, Base
 from app import models  # noqa: F401
-from app.routers import transactions, budgets, analytics, ai
+from app.routers import transactions, budgets, analytics, ai, auth
 
 # Auto-create tables on startup
 Base.metadata.create_all(bind=engine)
@@ -25,11 +25,11 @@ app.add_middleware(
 )
 
 # Registered Routers
+app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(transactions.router, prefix="/api/transactions", tags=["Transactions"])
 app.include_router(budgets.router, prefix="/api/budgets", tags=["Budgets"])
 app.include_router(analytics.router, prefix="/api/analytics", tags=["Analytics"])
 app.include_router(ai.router, prefix="/api/ai", tags=["AI Engine"])
-
 
 @app.get("/")
 def root():
